@@ -2203,7 +2203,7 @@
                         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
                             <div>
                                 <h2 class="text-lg font-black text-white flex items-center gap-2"><i class="fas fa-calendar-check text-orange-400"></i> Manajemen Pembayaran Acara</h2>
-                                <p class="text-orange-200 text-xs mt-1">Kelola pembayaran acara sekolah — Perpisahan, Renang, Wisata, dan lainnya. Mendukung cicilan & cetak bukti PDF.</p>
+                                <p class="text-orange-200 text-xs mt-1">Kelola pembayaran acara sekolah — Perpisahan, Renang, Wisata, dan lainnya. Mendukung cicilan, siswa tidak ikut (bayar sebagian / tidak bayar), peserta bersama keluarga, dan cetak rekap lengkap PDF.</p>
                             </div>
                             <button onclick="openModalTambahAcara()" class="flex-shrink-0 bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition shadow-lg flex items-center gap-2">
                                 <i class="fas fa-plus"></i> Buat Acara Baru
@@ -2299,6 +2299,11 @@
                                 <label class="block text-xs font-bold text-slate-400 mb-1">Keterangan</label>
                                 <textarea id="input-acara-ket" rows="2" placeholder="Deskripsi singkat acara..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-100 outline-none focus:border-orange-500"></textarea>
                             </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-400 mb-1">👨‍👩‍👧 Biaya per Anggota Keluarga / Orang Tua (Rp) <span class="text-slate-500 font-normal">— opsional</span></label>
+                                <input id="input-acara-biaya-keluarga" type="number" min="0" placeholder="0 = isi sendiri per siswa" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-slate-100 outline-none focus:border-orange-500">
+                                <p class="text-[10px] text-slate-500 mt-1">Dipakai sebagai biaya awal saat siswa ditandai "Ikut bersama keluarga" lewat tombol ⚙ Atur.</p>
+                            </div>
                             <div class="bg-slate-800/50 rounded-lg p-3 border border-slate-700">
                                 <label class="flex items-center gap-2 text-xs font-bold text-slate-300 cursor-pointer">
                                     <input type="checkbox" id="input-acara-semua-siswa" checked class="rounded"> 
@@ -2329,7 +2334,7 @@
                             </div>
                         </div>
                         <!-- Statistik mini -->
-                        <div class="grid grid-cols-5 gap-2 p-4 border-b border-slate-800">
+                        <div class="grid grid-cols-3 md:grid-cols-7 gap-2 p-4 border-b border-slate-800">
                             <div class="bg-slate-800 rounded-lg p-3 text-center">
                                 <p class="text-[9px] text-slate-400 uppercase font-bold">Total</p>
                                 <p id="det-total-siswa" class="text-xl font-black text-slate-100">0</p>
@@ -2349,6 +2354,14 @@
                             <div class="bg-blue-950/50 border border-blue-800/30 rounded-lg p-3 text-center">
                                 <p class="text-[9px] text-blue-400 uppercase font-bold">🎁 Gratis</p>
                                 <p id="det-total-gratis" class="text-xl font-black text-blue-400">0</p>
+                            </div>
+                            <div class="bg-pink-950/40 border border-pink-800/30 rounded-lg p-3 text-center">
+                                <p class="text-[9px] text-pink-300 uppercase font-bold">👨‍👩‍👧 Keluarga</p>
+                                <p id="det-total-keluarga" class="text-xl font-black text-pink-300">0</p>
+                            </div>
+                            <div class="bg-slate-800 border border-slate-600 rounded-lg p-3 text-center">
+                                <p class="text-[9px] text-slate-300 uppercase font-bold">🚫 Tdk Ikut</p>
+                                <p id="det-total-tidakikut" class="text-xl font-black text-slate-300">0</p>
                             </div>
                         </div>
                         <!-- Progress bar -->
@@ -2374,6 +2387,8 @@
                                 <option value="cicilan">Cicilan</option>
                                 <option value="belum">Belum Bayar</option>
                                 <option value="gratis">🎁 Gratis</option>
+                                <option value="keluarga">👨‍👩‍👧 Ikut bersama keluarga</option>
+                                <option value="tidak_ikut">🚫 Tidak ikut</option>
                             </select>
                             <button onclick="bayarSemuaSiswa()" class="bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-bold px-3 py-2 rounded-lg transition"><i class="fas fa-check-double mr-1"></i>Tandai Semua Lunas</button>
                             <button onclick="tambahSiswaKeAcara()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-[10px] font-bold px-3 py-2 rounded-lg transition"><i class="fas fa-user-plus mr-1"></i>Tambah Siswa</button>
@@ -2418,6 +2433,7 @@
                                     <span class="text-slate-400">Dibayar: <span id="bayar-sudah-bayar" class="text-emerald-400 font-bold">Rp 0</span></span>
                                     <span class="text-slate-400">Sisa: <span id="bayar-sisa" class="text-red-400 font-bold">Rp 0</span></span>
                                 </div>
+                                <p id="bayar-rincian" class="text-[10px] text-slate-400 mt-2"></p>
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-400 mb-1">Jumlah Bayar (Rp) <span class="text-red-400">*</span></label>
@@ -2487,8 +2503,10 @@
                                 <tr><td class="py-1 text-slate-500">Nama Acara</td><td class="py-1 font-bold text-slate-800" id="bukti-acara">-</td></tr>
                                 <tr><td class="py-1 text-slate-500">Kategori</td><td class="py-1 font-bold text-slate-800" id="bukti-kategori">-</td></tr>
                                 <tr><td class="py-1 text-slate-500">Metode</td><td class="py-1 font-bold text-slate-800" id="bukti-metode">-</td></tr>
+                                <tr><td class="py-1 text-slate-500">Keikutsertaan</td><td class="py-1 font-bold text-slate-800" id="bukti-partisipasi-val">-</td></tr>
+                                <tr id="bukti-keluarga-row" class="hidden"><td class="py-1 text-slate-500">Keluarga Ikut</td><td class="py-1 font-bold text-pink-700 text-[10px]" id="bukti-keluarga-val">-</td></tr>
                                 <tr id="bukti-sumber-row" class="hidden"><td class="py-1 text-slate-500">Sumber Dana</td><td class="py-1 font-bold text-pink-600 text-[10px]" id="bukti-sumber-val">-</td></tr>
-                                <tr id="bukti-ket-gratis-row" class="hidden"><td class="py-1 text-slate-500">Ket. Bebas Bayar</td><td class="py-1 font-bold text-blue-700 text-[10px]" id="bukti-ket-gratis-val">-</td></tr>
+                                <tr id="bukti-ket-gratis-row" class="hidden"><td class="py-1 text-slate-500" id="bukti-ket-gratis-label">Ket. Bebas Bayar</td><td class="py-1 font-bold text-blue-700 text-[10px]" id="bukti-ket-gratis-val">-</td></tr>
                             </table>
                             <!-- Rincian Nominal -->
                             <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 mb-4">
@@ -19356,7 +19374,7 @@ Panjang nasehat: 4-6 kalimat. Gunakan bahasa Indonesia yang baik, hangat, dan pe
             let totalBelumBayarAcara = 0;
             const namaAcaraBelum = [];
             acaraList.forEach(ac => {
-                const pesertaBelum = (ac.peserta || []).filter(p => p.status !== 'lunas' && p.status !== 'gratis');
+                const pesertaBelum = (ac.peserta || []).filter(p => p.status !== 'gratis' && sisaPeserta(ac, p) > 0);
                 if (pesertaBelum.length > 0) {
                     totalBelumBayarAcara += pesertaBelum.length;
                     namaAcaraBelum.push(`${ac.nama} (${pesertaBelum.length} siswa)`);
@@ -22092,25 +22110,220 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
         }
 
         // ---- RENDER LIST ACARA ----
+        // ============================================================
+        // HELPER KEIKUTSERTAAN (ikut / bersama keluarga / tidak ikut)
+        // ============================================================
+        function acEsc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // Tagihan seorang peserta: gratis = 0, tidak ikut = tagihan khusus (boleh 0),
+        // ikut bersama keluarga = biaya siswa + (jumlah anggota x biaya per anggota)
+        function tagihanPeserta(ac, p) {
+            if (!p || p.status === 'gratis') return 0;
+            if (p.partisipasi === 'tidak_ikut') return Math.max(0, parseFloat(p.tagihanKhusus) || 0);
+            let t = ac.biaya || 0;
+            if (p.partisipasi === 'keluarga' && p.keluarga) t += (p.keluarga.jumlah || 0) * (p.keluarga.biaya || 0);
+            return t;
+        }
+
+        function sisaPeserta(ac, p) {
+            return Math.max(0, tagihanPeserta(ac, p) - (p.dibayar || 0));
+        }
+
+        // Hitung ulang status pembayaran: belum / cicilan / lunas / tidak_ikut (belum ada pembayaran)
+        function hitungStatusBayar(ac, p) {
+            if (p.status === 'gratis') return;
+            const t = tagihanPeserta(ac, p), d = p.dibayar || 0;
+            if (d > 0 && d >= t) p.status = 'lunas';
+            else if (d > 0) p.status = 'cicilan';
+            else p.status = (p.partisipasi === 'tidak_ikut') ? 'tidak_ikut' : 'belum';
+        }
+
+        function infoPartisipasiBukti(ac, p) {
+            const part = p.partisipasi || 'siswa';
+            const out = { partisipasi: 'Ikut (siswa saja)', keluarga: '', tidakIkut: false };
+            if (part === 'keluarga' && p.keluarga) {
+                const k = p.keluarga;
+                out.partisipasi = `Ikut bersama orang tua/keluarga (${k.jumlah} orang)`;
+                out.keluarga = `${k.jumlah} orang × ${rpFormat(k.biaya)} = ${rpFormat((k.jumlah || 0) * (k.biaya || 0))}` +
+                    ((k.daftar && k.daftar.length) ? ` — ${k.daftar.join(', ')}` : '');
+            } else if (part === 'tidak_ikut') {
+                out.tidakIkut = true;
+                out.partisipasi = 'TIDAK IKUT acara' + (p.alasanTidakIkut ? ` (${p.alasanTidakIkut})` : '');
+            }
+            return out;
+        }
+
+        function isiPartisipasiBukti(info) {
+            info = info || { partisipasi: '-', keluarga: '' };
+            const a = document.getElementById('bukti-partisipasi-val');
+            if (a) a.textContent = info.partisipasi || '-';
+            const row = document.getElementById('bukti-keluarga-row');
+            const v = document.getElementById('bukti-keluarga-val');
+            if (row && v) {
+                if (info.keluarga) { v.textContent = info.keluarga; row.classList.remove('hidden'); }
+                else row.classList.add('hidden');
+            }
+        }
+
+        function _acSwalBase() {
+            return { background: '#1e293b', color: '#f8fafc' };
+        }
+
+        // ---- MENU ATUR KEIKUTSERTAAN ----
+        function aturPartisipasi(acaraId, siswaId) {
+            const ac = (db.acaraList || []).find(a => a.id === acaraId);
+            if (!ac) return;
+            const p = (ac.peserta || []).find(x => x.siswaId === siswaId);
+            if (!p) return;
+            const cur = p.status === 'gratis' ? 'gratis' : (p.partisipasi || 'siswa');
+            Swal.fire(Object.assign(_acSwalBase(), {
+                title: 'Atur Keikutsertaan',
+                html: `<p style="font-size:12px;color:#94a3b8;margin:0 0 6px">${acEsc(p.nama)}</p>`,
+                input: 'radio',
+                inputOptions: {
+                    siswa: '🎒 Ikut (siswa saja)',
+                    keluarga: '👨‍👩‍👧 Ikut bersama orang tua / keluarga',
+                    tidak_ikut: '🚫 Tidak ikut acara',
+                    gratis: '🎁 Bebas bayar (gratis)'
+                },
+                inputValue: cur,
+                showCancelButton: true,
+                confirmButtonText: 'Lanjut',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#ea580c'
+            })).then(r => {
+                if (!r.isConfirmed || !r.value) return;
+                const v = r.value;
+                if (v === cur && v === 'siswa') return;
+                if (v === 'gratis') { if (cur !== 'gratis') tandaiGratis(acaraId, siswaId); return; }
+                if (v === 'keluarga') { _dialogKeluarga(ac, p); return; }
+                if (v === 'tidak_ikut') { _dialogTidakIkut(ac, p); return; }
+                // siswa saja
+                if (p.status === 'gratis') { p.status = 'belum'; p.keterangan_gratis = ''; }
+                p.partisipasi = 'siswa';
+                delete p.keluarga; delete p.alasanTidakIkut; delete p.tagihanKhusus;
+                hitungStatusBayar(ac, p);
+                _selesaiAtur(ac, p, 'Peserta ikut sebagai siswa saja');
+            });
+        }
+
+        function _selesaiAtur(ac, p, pesan) {
+            saveDB();
+            if (_currentAcaraId) refreshDetailAcara();
+            renderAcaraList();
+            Swal.fire(Object.assign(_acSwalBase(), {
+                icon: 'success', title: pesan,
+                text: `Tagihan ${p.nama}: ${rpFormat(tagihanPeserta(ac, p))}`,
+                timer: 2200, showConfirmButton: false
+            }));
+        }
+
+        function _dialogKeluarga(ac, p) {
+            const k = p.keluarga || {};
+            const defBiaya = k.biaya != null ? k.biaya : (ac.biayaKeluarga || ac.biaya || 0);
+            const inp = 'width:100%;background:#0f172a;color:#f1f5f9;border:1px solid #334155;border-radius:8px;padding:8px;font-size:12px;box-sizing:border-box;';
+            Swal.fire(Object.assign(_acSwalBase(), {
+                title: '👨‍👩‍👧 Ikut Bersama Keluarga',
+                html: `<div style="text-align:left">
+                    <p style="font-size:11px;color:#94a3b8;margin:0 0 10px">Siswa: <b style="color:#f1f5f9">${acEsc(p.nama)}</b> • Biaya siswa ${rpFormat(ac.biaya)}</p>
+                    ${p.status === 'gratis' ? '<p style="font-size:10px;color:#fbbf24;margin:0 0 8px">⚠ Status gratis siswa ini akan dibatalkan.</p>' : ''}
+                    <label style="font-size:11px;color:#94a3b8">Jumlah anggota keluarga yang ikut</label>
+                    <input id="swal-kel-jml" type="number" min="1" value="${k.jumlah || 1}" style="${inp}margin-bottom:8px">
+                    <label style="font-size:11px;color:#94a3b8">Biaya per anggota (Rp)</label>
+                    <input id="swal-kel-biaya" type="number" min="0" value="${defBiaya}" style="${inp}margin-bottom:8px">
+                    <label style="font-size:11px;color:#94a3b8">Nama &amp; hubungan (satu per baris, opsional)</label>
+                    <textarea id="swal-kel-daftar" rows="3" placeholder="cth: Bapak Ahmad (Ayah)&#10;Ibu Siti (Ibu)" style="${inp}">${acEsc((k.daftar || []).join('\n'))}</textarea>
+                    <div id="swal-kel-total" style="margin-top:10px;font-size:12px;font-weight:700;color:#fbbf24"></div>
+                </div>`,
+                showCancelButton: true,
+                confirmButtonText: 'Simpan',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#ea580c',
+                didOpen: () => {
+                    const upd = () => {
+                        const j = parseInt(document.getElementById('swal-kel-jml').value) || 0;
+                        const b = parseFloat(document.getElementById('swal-kel-biaya').value) || 0;
+                        document.getElementById('swal-kel-total').textContent =
+                            `Total tagihan: ${rpFormat((ac.biaya || 0) + j * b)} (siswa ${rpFormat(ac.biaya)} + keluarga ${rpFormat(j * b)})`;
+                    };
+                    ['swal-kel-jml', 'swal-kel-biaya'].forEach(id => document.getElementById(id).addEventListener('input', upd));
+                    upd();
+                },
+                preConfirm: () => {
+                    const jumlah = parseInt(document.getElementById('swal-kel-jml').value) || 0;
+                    const biaya = parseFloat(document.getElementById('swal-kel-biaya').value) || 0;
+                    if (jumlah < 1) { Swal.showValidationMessage('Jumlah anggota minimal 1'); return false; }
+                    const daftar = document.getElementById('swal-kel-daftar').value.split('\n').map(s => s.trim()).filter(Boolean);
+                    return { jumlah, biaya, daftar };
+                }
+            })).then(r => {
+                if (!r.isConfirmed) return;
+                if (p.status === 'gratis') { p.status = 'belum'; p.keterangan_gratis = ''; }
+                p.partisipasi = 'keluarga';
+                p.keluarga = r.value;
+                delete p.alasanTidakIkut; delete p.tagihanKhusus;
+                hitungStatusBayar(ac, p);
+                _selesaiAtur(ac, p, 'Peserta ikut bersama keluarga');
+            });
+        }
+
+        function _dialogTidakIkut(ac, p) {
+            const inp = 'width:100%;background:#0f172a;color:#f1f5f9;border:1px solid #334155;border-radius:8px;padding:8px;font-size:12px;box-sizing:border-box;';
+            const alasanList = ['Sakit', 'Izin orang tua', 'Tidak diizinkan orang tua', 'Kendala biaya', 'Berhalangan', 'Lainnya'];
+            const curAlasan = (p.alasanTidakIkut || '').split(' — ');
+            Swal.fire(Object.assign(_acSwalBase(), {
+                title: '🚫 Tidak Ikut Acara',
+                html: `<div style="text-align:left">
+                    <p style="font-size:11px;color:#94a3b8;margin:0 0 10px">Siswa: <b style="color:#f1f5f9">${acEsc(p.nama)}</b></p>
+                    ${(p.dibayar || 0) > 0 ? `<p style="font-size:10px;color:#fbbf24;margin:0 0 8px">⚠ Pembayaran yang sudah masuk (${rpFormat(p.dibayar)}) tetap tercatat.</p>` : ''}
+                    ${p.status === 'gratis' ? '<p style="font-size:10px;color:#fbbf24;margin:0 0 8px">⚠ Status gratis siswa ini akan dibatalkan.</p>' : ''}
+                    <label style="font-size:11px;color:#94a3b8">Alasan</label>
+                    <select id="swal-ti-alasan" style="${inp}margin-bottom:8px">${alasanList.map(a => `<option value="${a}" ${curAlasan[0] === a ? 'selected' : ''}>${a}</option>`).join('')}</select>
+                    <input id="swal-ti-ket" placeholder="Keterangan tambahan (opsional)" value="${acEsc(curAlasan.slice(1).join(' — '))}" style="${inp}margin-bottom:8px">
+                    <label style="font-size:11px;color:#94a3b8">Biaya yang tetap ditanggung (Rp)</label>
+                    <input id="swal-ti-biaya" type="number" min="0" value="${p.tagihanKhusus || 0}" style="${inp}">
+                    <p style="font-size:10px;color:#64748b;margin:6px 0 0">Isi 0 bila tidak ditagih sama sekali. Bila diisi (mis. biaya yang sudah terpakai), siswa bisa <b>membayar sebagian</b> atau <b>tidak membayar sama sekali</b>.</p>
+                </div>`,
+                showCancelButton: true,
+                confirmButtonText: 'Simpan',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#ea580c',
+                preConfirm: () => ({
+                    alasan: document.getElementById('swal-ti-alasan').value,
+                    ket: document.getElementById('swal-ti-ket').value.trim(),
+                    biaya: Math.max(0, parseFloat(document.getElementById('swal-ti-biaya').value) || 0)
+                })
+            })).then(r => {
+                if (!r.isConfirmed) return;
+                if (p.status === 'gratis') { p.status = 'belum'; p.keterangan_gratis = ''; }
+                p.partisipasi = 'tidak_ikut';
+                p.alasanTidakIkut = r.value.alasan + (r.value.ket ? ` — ${r.value.ket}` : '');
+                p.tagihanKhusus = r.value.biaya;
+                delete p.keluarga;
+                hitungStatusBayar(ac, p);
+                _selesaiAtur(ac, p, 'Ditandai tidak ikut acara');
+            });
+        }
+
+        // ---- RENDER LIST ACARA ----
         function renderAcaraList() {
             const list = db.acaraList || [];
             const container = document.getElementById('acara-list-container');
             if (!container) return;
 
-            // hitung statistik global
-            let statTotal = list.length;
             let statLunas = 0, statBelum = 0, statTerkumpul = 0;
             list.forEach(ac => {
                 const peserta = ac.peserta || [];
-                const lunas = peserta.filter(p => p.status === 'lunas').length;
-                const belum = peserta.filter(p => p.status === 'belum').length;
-                if (lunas === peserta.length && peserta.length > 0) statLunas++;
-                if (belum === peserta.length) statBelum++;
+                const selesai = peserta.filter(p => p.status === 'gratis' || p.status === 'tidak_ikut' || sisaPeserta(ac, p) <= 0).length;
+                if (peserta.length > 0 && selesai === peserta.length) statLunas++;
+                if (peserta.length > 0 && peserta.every(p => p.status === 'belum')) statBelum++;
                 peserta.forEach(p => { statTerkumpul += (p.dibayar || 0); });
             });
 
-            const setEl = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
-            setEl('stat-total-acara', statTotal);
+            const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            setEl('stat-total-acara', list.length);
             setEl('stat-lunas-acara', statLunas);
             setEl('stat-belum-acara', statBelum);
             setEl('stat-terkumpul-acara', rpFormat(statTerkumpul));
@@ -22125,18 +22338,21 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
 
             container.innerHTML = list.map(ac => {
                 const peserta = ac.peserta || [];
-                const totalTagihan = (ac.biaya || 0) * peserta.filter(p => p.status !== 'gratis').length;
+                const totalTagihan = peserta.reduce((s, p) => s + tagihanPeserta(ac, p), 0);
                 const terkumpul = peserta.reduce((a, p) => a + (p.dibayar || 0), 0);
                 const jumlahLunas = peserta.filter(p => p.status === 'lunas').length;
                 const jumlahCicil = peserta.filter(p => p.status === 'cicilan').length;
                 const jumlahBelum = peserta.filter(p => p.status === 'belum').length;
                 const jumlahGratis = peserta.filter(p => p.status === 'gratis').length;
-                const pct = totalTagihan > 0 ? Math.round((terkumpul / totalTagihan) * 100) : 0;
+                const jumlahTidakIkut = peserta.filter(p => p.partisipasi === 'tidak_ikut').length;
+                const pesertaKel = peserta.filter(p => p.partisipasi === 'keluarga' && p.keluarga);
+                const orangKel = pesertaKel.reduce((s, p) => s + (p.keluarga.jumlah || 0), 0);
+                const pct = totalTagihan > 0 ? Math.min(100, Math.round((terkumpul / totalTagihan) * 100)) : 0;
                 const batas = ac.batas ? new Date(ac.batas) : null;
-                const now = new Date();
-                const expired = batas && batas < now;
+                const expired = batas && batas < new Date();
                 const border = warnaBorder[ac.kategori] || 'border-slate-500';
                 const icon = kategoriIcon[ac.kategori] || '📌';
+                const cell = (label, val, cls, extra) => `<div class="bg-slate-800 rounded-lg p-2 ${extra || ''}"><p class="text-[9px] ${cls} uppercase font-bold">${label}</p><p class="text-base font-black ${cls}">${val}</p></div>`;
 
                 return `<div class="bg-slate-900 rounded-xl border border-slate-800 border-l-4 ${border} overflow-hidden hover:bg-slate-800/50 transition">
                     <div class="p-4">
@@ -22144,17 +22360,20 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                             <div class="flex-1">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="text-lg">${icon}</span>
-                                    <h4 class="font-black text-slate-100 text-sm">${ac.nama}</h4>
-                                    <span class="text-[10px] font-bold text-slate-400 bg-slate-800 px-2 py-0.5 rounded-full">${ac.kategori}</span>
+                                    <h4 class="font-black text-slate-100 text-sm">${acEsc(ac.nama)}</h4>
+                                    <span class="text-[10px] font-bold text-slate-400 bg-slate-800 px-2 py-0.5 rounded-full">${acEsc(ac.kategori)}</span>
                                     ${expired ? '<span class="text-[10px] font-bold text-red-400 bg-red-900/20 px-2 py-0.5 rounded-full border border-red-800/30">Batas Lewat</span>' : ''}
                                     ${ac.maxCicilan > 1 ? `<span class="text-[10px] font-bold text-amber-400 bg-amber-900/20 px-2 py-0.5 rounded-full border border-amber-800/30">Maks ${ac.maxCicilan}x Cicilan</span>` : ''}
                                     ${jumlahGratis > 0 ? `<span class="text-[10px] font-bold text-blue-400 bg-blue-900/20 px-2 py-0.5 rounded-full border border-blue-800/30">🎁 ${jumlahGratis} Gratis</span>` : ''}
+                                    ${jumlahTidakIkut > 0 ? `<span class="text-[10px] font-bold text-slate-300 bg-slate-700/50 px-2 py-0.5 rounded-full border border-slate-600">🚫 ${jumlahTidakIkut} Tidak Ikut</span>` : ''}
+                                    ${pesertaKel.length > 0 ? `<span class="text-[10px] font-bold text-pink-300 bg-pink-900/20 px-2 py-0.5 rounded-full border border-pink-800/30">👨‍👩‍👧 ${pesertaKel.length} bersama keluarga (+${orangKel} orang)</span>` : ''}
                                 </div>
                                 <div class="flex gap-4 mt-2 text-[11px] text-slate-400 flex-wrap">
                                     ${ac.tanggal ? `<span><i class="fas fa-calendar-day mr-1 text-slate-500"></i>${formatTanggalIndo(ac.tanggal)}</span>` : ''}
-                                    ${ac.batas ? `<span><i class="fas fa-hourglass-end mr-1 ${expired?'text-red-500':'text-slate-500'}"></i>Batas: ${formatTanggalIndo(ac.batas)}</span>` : ''}
+                                    ${ac.batas ? `<span><i class="fas fa-hourglass-end mr-1 ${expired ? 'text-red-500' : 'text-slate-500'}"></i>Batas: ${formatTanggalIndo(ac.batas)}</span>` : ''}
                                     <span><i class="fas fa-tag mr-1 text-slate-500"></i>${rpFormat(ac.biaya)}/siswa</span>
-                                    ${ac.ket ? `<span class="italic text-slate-500">${ac.ket}</span>` : ''}
+                                    ${ac.biayaKeluarga > 0 ? `<span><i class="fas fa-users mr-1 text-slate-500"></i>${rpFormat(ac.biayaKeluarga)}/anggota keluarga</span>` : ''}
+                                    ${ac.ket ? `<span class="italic text-slate-500">${acEsc(ac.ket)}</span>` : ''}
                                 </div>
                             </div>
                             <div class="flex gap-2 flex-shrink-0">
@@ -22163,33 +22382,18 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                                 <button onclick="hapusAcara('${ac.id}')" class="bg-red-900/30 hover:bg-red-700 text-red-400 hover:text-white font-bold text-[10px] px-3 py-2 rounded-lg transition"><i class="fas fa-trash"></i></button>
                             </div>
                         </div>
-                        <!-- Progress -->
-                        <div class="mt-3 grid grid-cols-${jumlahGratis > 0 ? '5' : '4'} gap-2 text-center">
-                            <div class="bg-slate-800 rounded-lg p-2">
-                                <p class="text-[9px] text-slate-400 uppercase font-bold">Peserta</p>
-                                <p class="text-base font-black text-slate-100">${peserta.length}</p>
-                            </div>
-                            <div class="bg-slate-800 rounded-lg p-2">
-                                <p class="text-[9px] text-emerald-400 uppercase font-bold">Lunas</p>
-                                <p class="text-base font-black text-emerald-400">${jumlahLunas}</p>
-                            </div>
-                            <div class="bg-slate-800 rounded-lg p-2">
-                                <p class="text-[9px] text-amber-400 uppercase font-bold">Cicilan</p>
-                                <p class="text-base font-black text-amber-400">${jumlahCicil}</p>
-                            </div>
-                            <div class="bg-slate-800 rounded-lg p-2">
-                                <p class="text-[9px] text-red-400 uppercase font-bold">Belum</p>
-                                <p class="text-base font-black text-red-400">${jumlahBelum}</p>
-                            </div>
-                            ${jumlahGratis > 0 ? `<div class="bg-blue-950/50 border border-blue-800/30 rounded-lg p-2">
-                                <p class="text-[9px] text-blue-400 uppercase font-bold">🎁 Gratis</p>
-                                <p class="text-base font-black text-blue-400">${jumlahGratis}</p>
-                            </div>` : ''}
+                        <div class="mt-3 grid gap-2 text-center" style="grid-template-columns:repeat(auto-fit,minmax(78px,1fr))">
+                            ${cell('Peserta', peserta.length, 'text-slate-100')}
+                            ${cell('Lunas', jumlahLunas, 'text-emerald-400')}
+                            ${cell('Cicilan', jumlahCicil, 'text-amber-400')}
+                            ${cell('Belum', jumlahBelum, 'text-red-400')}
+                            ${jumlahGratis > 0 ? cell('🎁 Gratis', jumlahGratis, 'text-blue-400') : ''}
+                            ${pesertaKel.length > 0 ? cell('👨‍👩‍👧 Keluarga', pesertaKel.length, 'text-pink-300') : ''}
+                            ${jumlahTidakIkut > 0 ? cell('🚫 Tdk Ikut', jumlahTidakIkut, 'text-slate-300') : ''}
                         </div>
-                        <!-- Bar -->
                         <div class="mt-3">
                             <div class="flex justify-between text-[10px] text-slate-400 mb-1">
-                                <span>Terkumpul: <strong class="text-emerald-400">${rpFormat(terkumpul)}</strong>${jumlahGratis > 0 ? ` <span class="text-blue-400 ml-1">(${jumlahGratis} siswa dibebaskan)</span>` : ''}</span>
+                                <span>Terkumpul: <strong class="text-emerald-400">${rpFormat(terkumpul)}</strong></span>
                                 <span>Target: <strong>${rpFormat(totalTagihan)}</strong> (${pct}%)</span>
                             </div>
                             <div class="w-full bg-slate-700 rounded-full h-2">
@@ -22199,6 +22403,266 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                     </div>
                 </div>`;
             }).join('');
+        }
+
+        function refreshDetailAcara() {
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+
+            const peserta = ac.peserta || [];
+            const totalTagihan = peserta.reduce((s, p) => s + tagihanPeserta(ac, p), 0);
+            const terkumpul = peserta.reduce((s, p) => s + (p.dibayar || 0), 0);
+            const jumlahLunas = peserta.filter(p => p.status === 'lunas').length;
+            const jumlahCicil = peserta.filter(p => p.status === 'cicilan').length;
+            const jumlahBelum = peserta.filter(p => p.status === 'belum').length;
+            const jumlahGratis = peserta.filter(p => p.status === 'gratis').length;
+            const jumlahTidakIkut = peserta.filter(p => p.partisipasi === 'tidak_ikut').length;
+            const jumlahKeluarga = peserta.filter(p => p.partisipasi === 'keluarga').length;
+            const pct = totalTagihan > 0 ? Math.min(100, Math.round((terkumpul / totalTagihan) * 100)) : 0;
+
+            const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+            const setHtml = (id, v) => { const el = document.getElementById(id); if (el) el.innerHTML = v; };
+
+            setHtml('detail-acara-judul', `<i class="fas fa-calendar-check text-orange-400 mr-2"></i>${acEsc(ac.nama)}`);
+            setEl('detail-acara-sub', `${ac.kategori} • ${ac.tanggal ? formatTanggalIndo(ac.tanggal) : ''} • ${rpFormat(ac.biaya)}/siswa${ac.biayaKeluarga > 0 ? ' • ' + rpFormat(ac.biayaKeluarga) + '/anggota keluarga' : ''} • Maks ${ac.maxCicilan}x cicilan`);
+            setEl('det-total-siswa', peserta.length);
+            setEl('det-total-lunas', jumlahLunas);
+            setEl('det-total-cicilan', jumlahCicil);
+            setEl('det-total-belum', jumlahBelum);
+            setEl('det-total-gratis', jumlahGratis);
+            setEl('det-total-keluarga', jumlahKeluarga);
+            setEl('det-total-tidakikut', jumlahTidakIkut);
+            setEl('det-pct-lunas', pct + '%');
+            setEl('det-terkumpul', rpFormat(terkumpul));
+            setEl('det-target', rpFormat(totalTagihan));
+            const bar = document.getElementById('det-bar-lunas');
+            if (bar) bar.style.width = pct + '%';
+
+            filterDetailAcara();
+        }
+
+        function filterDetailAcara() {
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+
+            const q = (document.getElementById('det-search')?.value || '').toLowerCase();
+            const fs = document.getElementById('det-filter-status')?.value || '';
+
+            const peserta = (ac.peserta || []).filter(p => {
+                const namaOk = !q || p.nama.toLowerCase().includes(q);
+                let statusOk = true;
+                if (fs === 'keluarga') statusOk = p.partisipasi === 'keluarga';
+                else if (fs === 'tidak_ikut') statusOk = p.partisipasi === 'tidak_ikut';
+                else if (fs) statusOk = p.status === fs;
+                return namaOk && statusOk;
+            });
+
+            const tbody = document.getElementById('detail-acara-tbody');
+            if (!tbody) return;
+
+            if (peserta.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center text-slate-500 py-8 text-xs italic">Tidak ada data.</td></tr>`;
+                return;
+            }
+
+            const badge = (cls, txt) => `<span class="${cls} text-[9px] font-black px-2 py-0.5 rounded-full">${txt}</span>`;
+            tbody.innerHTML = peserta.map((p, i) => {
+                const tagihanP = tagihanPeserta(ac, p);
+                const sisa = sisaPeserta(ac, p);
+                const cicLen = (p.cicilan || []).length;
+                const isGratis = p.status === 'gratis';
+                const isTI = p.partisipasi === 'tidak_ikut';
+                const isKel = p.partisipasi === 'keluarga' && p.keluarga;
+                const tanpaTagihan = isTI && tagihanP <= 0 && (p.dibayar || 0) <= 0;
+
+                let statusBadge;
+                if (p.status === 'lunas') statusBadge = badge('bg-emerald-900/30 text-emerald-400 border border-emerald-800/30', 'LUNAS');
+                else if (p.status === 'cicilan') statusBadge = badge('bg-amber-900/30 text-amber-400 border border-amber-800/30', isTI ? 'SEBAGIAN' : 'CICILAN');
+                else if (isGratis) statusBadge = badge('bg-blue-900/30 text-blue-400 border border-blue-800/30', '🎁 GRATIS');
+                else if (p.status === 'tidak_ikut') statusBadge = badge('bg-slate-700/50 text-slate-300 border border-slate-600', tanpaTagihan ? 'TIDAK IKUT' : 'TIDAK BAYAR');
+                else statusBadge = badge('bg-red-900/30 text-red-400 border border-red-800/30', 'BELUM');
+
+                const tagPart = isKel
+                    ? `<div class="text-[9px] text-pink-300 mt-0.5">👨‍👩‍👧 +${p.keluarga.jumlah} keluarga × ${rpFormat(p.keluarga.biaya)}${(p.keluarga.daftar || []).length ? ' — ' + acEsc(p.keluarga.daftar.join(', ')) : ''}</div>`
+                    : isTI
+                    ? `<div class="text-[9px] text-slate-400 mt-0.5">🚫 Tidak ikut${p.alasanTidakIkut ? ' — ' + acEsc(p.alasanTidakIkut) : ''}</div>`
+                    : '';
+                const ketGratis = p.keterangan_gratis ? `<div class="text-[9px] text-blue-400 italic">(${acEsc(p.keterangan_gratis)})</div>` : '';
+
+                const tagihanCell = isGratis ? '<span class="text-blue-400 font-black">GRATIS</span>'
+                    : tanpaTagihan ? '<span class="text-slate-500 text-[10px]">Tidak ditagih</span>' : rpFormat(tagihanP);
+                const dibayarCell = isGratis ? '<span class="text-blue-400">—</span>' : rpFormat(p.dibayar);
+                const sisaCell = (isGratis || tanpaTagihan) ? '<span class="text-slate-500">—</span>'
+                    : `<span class="${sisa > 0 ? 'text-red-400' : 'text-emerald-400'} font-bold">${rpFormat(sisa)}</span>`;
+                const cicCell = (isGratis || tanpaTagihan) ? '—' : `${cicLen}/${ac.maxCicilan}`;
+
+                const bolehBayar = !isGratis && sisa > 0 && (cicLen < ac.maxCicilan || p.status === 'belum' || p.status === 'tidak_ikut');
+                const btn = 'text-[9px] font-bold px-2 py-1.5 rounded-lg transition whitespace-nowrap';
+                return `<tr class="${p.status === 'lunas' || isGratis || tanpaTagihan ? 'opacity-70' : ''}">
+                    <td class="p-3 text-slate-500">${i + 1}</td>
+                    <td class="p-3 font-bold text-slate-200">${acEsc(p.nama)}${tagPart}${ketGratis}</td>
+                    <td class="p-3 text-right font-bold text-slate-300">${tagihanCell}</td>
+                    <td class="p-3 text-right font-bold text-emerald-400">${dibayarCell}</td>
+                    <td class="p-3 text-right">${sisaCell}</td>
+                    <td class="p-3 text-center text-slate-400">${cicCell}</td>
+                    <td class="p-3 text-center">${statusBadge}</td>
+                    <td class="p-3 text-center">
+                        <div class="flex gap-1 justify-center flex-wrap">
+                            <button onclick="aturPartisipasi('${ac.id}','${p.siswaId}')" class="bg-violet-800/50 hover:bg-violet-700 text-violet-200 hover:text-white ${btn}" title="Atur keikutsertaan: ikut / bersama keluarga / tidak ikut / gratis">⚙ Atur</button>
+                            ${bolehBayar ? `<button onclick="openModalInputBayar('${ac.id}','${p.siswaId}')" class="bg-emerald-700 hover:bg-emerald-600 text-white ${btn}">💰 Bayar</button>` : ''}
+                            ${!isGratis && p.status !== 'lunas' && !isTI ? `<button onclick="tandaiGratis('${ac.id}','${p.siswaId}')" class="bg-blue-800/50 hover:bg-blue-700 text-blue-300 hover:text-white ${btn}">🎁 Gratis</button>` : ''}
+                            ${isGratis ? `<button onclick="batalkanGratis('${ac.id}','${p.siswaId}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 ${btn}">↩ Batalkan</button>` : ''}
+                            ${cicLen > 0 ? `<button onclick="lihatRiwayatCicilan('${ac.id}','${p.siswaId}')" class="bg-slate-700 hover:bg-slate-600 text-slate-200 ${btn}">📋</button>` : ''}
+                            ${(p.dibayar || 0) > 0 ? `<button onclick="cetakBuktiSiswa('${ac.id}','${p.siswaId}')" class="bg-orange-800/40 hover:bg-orange-700 text-orange-300 hover:text-white ${btn}">🧾</button>` : ''}
+                            ${isGratis ? `<button onclick="cetakBuktiGratis('${ac.id}','${p.siswaId}')" class="bg-blue-800/40 hover:bg-blue-700 text-blue-300 hover:text-white ${btn}">🧾</button>` : ''}
+                            ${isTI && (p.dibayar || 0) <= 0 ? `<button onclick="cetakBuktiTidakIkut('${ac.id}','${p.siswaId}')" class="bg-slate-700 hover:bg-slate-600 text-slate-200 ${btn}">🧾</button>` : ''}
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function bayarSemuaSiswa() {
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+            Swal.fire({
+                title: 'Tandai Semua Lunas?',
+                text: 'Semua peserta yang ikut (termasuk bersama keluarga) dan belum lunas akan ditandai LUNAS (siswa tidak ikut dan gratis dilewati)',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Lunas Semua!',
+                cancelButtonText: 'Batal',
+                background: '#1e293b', color: '#f8fafc'
+            }).then(r => {
+                if (r.isConfirmed) {
+                    (ac.peserta || []).forEach(p => {
+                        if (p.status === 'gratis' || p.partisipasi === 'tidak_ikut') return;
+                        const sisa = sisaPeserta(ac, p);
+                        if (sisa > 0) {
+                            p.dibayar = (p.dibayar || 0) + sisa;
+                            p.cicilan = p.cicilan || [];
+                            p.cicilan.push({ tgl: getTodayLocalStr(), jumlah: sisa, metode: 'Tunai', ket: 'Pelunasan massal', no: generateBuktiNo() });
+                        }
+                        hitungStatusBayar(ac, p);
+                    });
+                    saveDB();
+                    refreshDetailAcara();
+                    renderAcaraList();
+                }
+            });
+        }
+
+        // ---- MODAL INPUT BAYAR ----
+        function openModalInputBayar(acaraId, siswaId) {
+            const ac = (db.acaraList || []).find(a => a.id === acaraId);
+            if (!ac) return;
+            const p = (ac.peserta || []).find(x => x.siswaId === siswaId);
+            if (!p) return;
+            _currentAcaraId = acaraId;
+            _currentBayarSiswaId = siswaId;
+
+            const tagihan = tagihanPeserta(ac, p);
+            const sisa = sisaPeserta(ac, p);
+            document.getElementById('bayar-siswa-nama').textContent = p.nama;
+            document.getElementById('bayar-total-tagihan').textContent = rpFormat(tagihan);
+            document.getElementById('bayar-sudah-bayar').textContent = rpFormat(p.dibayar);
+            document.getElementById('bayar-sisa').textContent = rpFormat(sisa);
+            const rin = document.getElementById('bayar-rincian');
+            if (rin) {
+                const info = infoPartisipasiBukti(ac, p);
+                rin.textContent = info.keluarga ? `Rincian: siswa ${rpFormat(ac.biaya)} + keluarga ${info.keluarga}`
+                    : (p.partisipasi === 'tidak_ikut' ? `${info.partisipasi} — boleh dibayar sebagian atau tidak dibayar` : '');
+            }
+            document.getElementById('input-jumlah-bayar').value = '';
+            document.getElementById('input-tanggal-bayar').value = getTodayLocalStr();
+            document.getElementById('input-metode-bayar').value = 'Tunai';
+            document.getElementById('input-ket-bayar').value = `Cicilan ke-${(p.cicilan || []).length + 1}`;
+            document.getElementById('bayar-acara-sumber-wrap').innerHTML = renderSumberDanaPicker('acara', siswaId);
+            document.getElementById('modal-input-bayar').classList.remove('hidden');
+        }
+
+        function closeModalInputBayar() {
+            document.getElementById('modal-input-bayar').classList.add('hidden');
+        }
+
+        function setBayarLunas() {
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+            const p = (ac.peserta || []).find(x => x.siswaId === _currentBayarSiswaId);
+            if (!p) return;
+            document.getElementById('input-jumlah-bayar').value = sisaPeserta(ac, p);
+        }
+
+        function setBayarSetengah() {
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+            const p = (ac.peserta || []).find(x => x.siswaId === _currentBayarSiswaId);
+            if (!p) return;
+            document.getElementById('input-jumlah-bayar').value = Math.round(sisaPeserta(ac, p) / 2);
+        }
+
+        function simpanPembayaran() {
+            const jumlah = parseFloat(document.getElementById('input-jumlah-bayar').value) || 0;
+            if (jumlah <= 0) { Swal.fire({ icon: 'warning', title: 'Masukkan jumlah bayar!', background: '#1e293b', color: '#f8fafc' }); return; }
+
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+            const p = (ac.peserta || []).find(x => x.siswaId === _currentBayarSiswaId);
+            if (!p) return;
+
+            const tagihan = tagihanPeserta(ac, p);
+            const sisa = sisaPeserta(ac, p);
+            if (sisa <= 0) { Swal.fire({ icon: 'info', title: 'Tidak ada tagihan tersisa', background: '#1e293b', color: '#f8fafc' }); return; }
+            const bayarNow = Math.min(jumlah, sisa);
+            const tgl = document.getElementById('input-tanggal-bayar').value || getTodayLocalStr();
+            const metode = document.getElementById('input-metode-bayar').value;
+            const ket = document.getElementById('input-ket-bayar').value.trim();
+            const noBukti = generateBuktiNo();
+            const sumber = getSumberDanaValue('acara');
+
+            let sumberInfo = null;
+            if (sumber === 'tabungan') {
+                const r = prosesPembayaranDariTabungan(p.siswaId, bayarNow, `Bayar Acara "${ac.nama}" — ${ket || 'Cicilan'}`);
+                if (!r.ok) {
+                    Swal.fire({ icon: 'warning', title: 'Saldo Tabungan Tidak Cukup',
+                        html: `Saldo <b>${acEsc(p.nama)}</b> saat ini <b>${rupiah(r.saldoSebelum)}</b>, tidak cukup untuk membayar <b>${rupiah(bayarNow)}</b>.`,
+                        background: '#1e293b', color: '#f8fafc', confirmButtonColor: '#dc2626' });
+                    return;
+                }
+                sumberInfo = { asal: 'tabungan', saldoSebelum: r.saldoSebelum, saldoSesudah: r.saldoSesudah };
+            }
+
+            p.cicilan = p.cicilan || [];
+            const dibayarSebelumnya = p.dibayar || 0;
+            p.dibayar = dibayarSebelumnya + bayarNow;
+            p.cicilan.push({ tgl, jumlah: bayarNow, metode, ket, no: noBukti, sumberDana: sumberInfo });
+            hitungStatusBayar(ac, p);
+
+            saveDB();
+
+            _buktiDataTemp = {
+                no: noBukti,
+                tgl,
+                nama: p.nama,
+                kelas: db.profil?.kelas || '-',
+                acara: ac.nama,
+                kategori: ac.kategori,
+                metode,
+                totalTagihan: tagihan,
+                dibayarSebelumnya,
+                dibayarSkrg: bayarNow,
+                sisaAkhir: Math.max(0, tagihan - p.dibayar),
+                status: p.status,
+                riwayat: p.cicilan || [],
+                sumberDana: sumberInfo,
+                info: infoPartisipasiBukti(ac, p)
+            };
+
+            closeModalInputBayar();
+            tampilkanBuktiPembayaran(_buktiDataTemp);
+
+            if (_currentAcaraId) refreshDetailAcara();
+            renderAcaraList();
         }
 
         function formatTanggalIndo(str) {
@@ -22217,6 +22681,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
             document.getElementById('input-acara-tanggal').value = '';
             document.getElementById('input-acara-batas').value = '';
             document.getElementById('input-acara-biaya').value = '';
+            document.getElementById('input-acara-biaya-keluarga').value = '';
             document.getElementById('input-acara-cicilan').value = '1';
             document.getElementById('input-acara-ket').value = '';
             document.getElementById('input-acara-semua-siswa').checked = true;
@@ -22237,6 +22702,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
             document.getElementById('input-acara-tanggal').value = ac.tanggal || '';
             document.getElementById('input-acara-batas').value = ac.batas || '';
             document.getElementById('input-acara-biaya').value = ac.biaya || 0;
+            document.getElementById('input-acara-biaya-keluarga').value = ac.biayaKeluarga || '';
             document.getElementById('input-acara-cicilan').value = ac.maxCicilan || 1;
             document.getElementById('input-acara-ket').value = ac.ket || '';
             document.getElementById('input-acara-semua-siswa').checked = false;
@@ -22263,16 +22729,15 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                     db.acaraList[idx].biaya = biaya;
                     db.acaraList[idx].maxCicilan = parseInt(document.getElementById('input-acara-cicilan').value) || 1;
                     db.acaraList[idx].ket = document.getElementById('input-acara-ket').value.trim();
-                    // Update biaya pada peserta yang belum bayar
-                    (db.acaraList[idx].peserta || []).forEach(p => {
-                        if (p.status === 'belum') { /* biaya di peserta dihitung dari ac.biaya */ }
-                    });
+                    db.acaraList[idx].biayaKeluarga = parseFloat(document.getElementById('input-acara-biaya-keluarga').value) || 0;
+                    // Hitung ulang status semua peserta karena biaya bisa berubah
+                    (db.acaraList[idx].peserta || []).forEach(p => hitungStatusBayar(db.acaraList[idx], p));
                 }
             } else {
                 // New
                 const addSemua = document.getElementById('input-acara-semua-siswa').checked;
                 const peserta = addSemua
-                    ? (db.siswa || []).map(s => ({ siswaId: s.id, nama: s.nama, dibayar: 0, status: 'belum', cicilan: [] }))
+                    ? (db.siswa || []).map(s => ({ siswaId: s.id, nama: s.nama, dibayar: 0, status: 'belum', cicilan: [], partisipasi: 'siswa' }))
                     : [];
                 const newAcara = {
                     id: 'ac_' + Date.now(),
@@ -22281,6 +22746,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                     tanggal: document.getElementById('input-acara-tanggal').value,
                     batas: document.getElementById('input-acara-batas').value,
                     biaya,
+                    biayaKeluarga: parseFloat(document.getElementById('input-acara-biaya-keluarga').value) || 0,
                     maxCicilan: parseInt(document.getElementById('input-acara-cicilan').value) || 1,
                     ket: document.getElementById('input-acara-ket').value.trim(),
                     peserta,
@@ -22326,124 +22792,8 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
             _currentAcaraId = null;
         }
 
-        function refreshDetailAcara() {
-            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
-            if (!ac) return;
 
-            const peserta = ac.peserta || [];
-            const totalTagihan = (ac.biaya || 0) * peserta.filter(p => p.status !== 'gratis').length;
-            const terkumpul = peserta.reduce((s, p) => s + (p.dibayar || 0), 0);
-            const jumlahLunas = peserta.filter(p => p.status === 'lunas').length;
-            const jumlahCicil = peserta.filter(p => p.status === 'cicilan').length;
-            const jumlahBelum = peserta.filter(p => p.status === 'belum').length;
-            const jumlahGratis = peserta.filter(p => p.status === 'gratis').length;
-            const pct = totalTagihan > 0 ? Math.round((terkumpul / totalTagihan) * 100) : 0;
 
-            const setEl = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
-            const setHtml = (id, v) => { const el = document.getElementById(id); if(el) el.innerHTML = v; };
-
-            setHtml('detail-acara-judul', `<i class="fas fa-calendar-check text-orange-400 mr-2"></i>${ac.nama}`);
-            setEl('detail-acara-sub', `${ac.kategori} • ${ac.tanggal ? formatTanggalIndo(ac.tanggal) : ''} • ${rpFormat(ac.biaya)}/siswa • Maks ${ac.maxCicilan}x cicilan`);
-            setEl('det-total-siswa', peserta.length);
-            setEl('det-total-lunas', jumlahLunas);
-            setEl('det-total-cicilan', jumlahCicil);
-            setEl('det-total-belum', jumlahBelum);
-            setEl('det-total-gratis', jumlahGratis);
-            setEl('det-pct-lunas', pct + '%');
-            setEl('det-terkumpul', rpFormat(terkumpul));
-            setEl('det-target', rpFormat(totalTagihan));
-            const bar = document.getElementById('det-bar-lunas');
-            if (bar) bar.style.width = pct + '%';
-
-            filterDetailAcara();
-        }
-
-        function filterDetailAcara() {
-            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
-            if (!ac) return;
-
-            const q = (document.getElementById('det-search')?.value || '').toLowerCase();
-            const fs = document.getElementById('det-filter-status')?.value || '';
-
-            let peserta = (ac.peserta || []).filter(p => {
-                const namaOk = !q || p.nama.toLowerCase().includes(q);
-                const statusOk = !fs || p.status === fs;
-                return namaOk && statusOk;
-            });
-
-            const tbody = document.getElementById('detail-acara-tbody');
-            if (!tbody) return;
-
-            if (peserta.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="text-center text-slate-500 py-8 text-xs italic">Tidak ada data.</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = peserta.map((p, i) => {
-                const sisa = (ac.biaya || 0) - (p.dibayar || 0);
-                const cicLen = (p.cicilan || []).length;
-                const statusBadge = p.status === 'lunas'
-                    ? '<span class="bg-emerald-900/30 text-emerald-400 border border-emerald-800/30 text-[9px] font-black px-2 py-0.5 rounded-full">LUNAS</span>'
-                    : p.status === 'cicilan'
-                    ? '<span class="bg-amber-900/30 text-amber-400 border border-amber-800/30 text-[9px] font-black px-2 py-0.5 rounded-full">CICILAN</span>'
-                    : p.status === 'gratis'
-                    ? '<span class="bg-blue-900/30 text-blue-400 border border-blue-800/30 text-[9px] font-black px-2 py-0.5 rounded-full">🎁 GRATIS</span>'
-                    : '<span class="bg-red-900/30 text-red-400 border border-red-800/30 text-[9px] font-black px-2 py-0.5 rounded-full">BELUM</span>';
-                const sisaBayarCek = sisa > 0 && (cicLen < ac.maxCicilan || ac.maxCicilan === 1);
-                const tagihan = p.status === 'gratis' ? '<span class="text-blue-400 font-black">GRATIS</span>' : rpFormat(ac.biaya);
-                const sisaText = p.status === 'gratis' ? '<span class="text-blue-400">—</span>' : `<span class="${sisa > 0 ? 'text-red-400' : 'text-emerald-400'} font-bold">${rpFormat(Math.max(0, sisa))}</span>`;
-                return `<tr class="${p.status === 'lunas' || p.status === 'gratis' ? 'opacity-70' : ''}">
-                    <td class="p-3 text-slate-500">${i + 1}</td>
-                    <td class="p-3 font-bold text-slate-200">${p.nama}${p.keterangan_gratis ? `<span class="ml-1 text-[9px] text-blue-400 italic">(${p.keterangan_gratis})</span>` : ''}</td>
-                    <td class="p-3 text-right font-bold text-slate-300">${tagihan}</td>
-                    <td class="p-3 text-right font-bold text-emerald-400">${p.status === 'gratis' ? '<span class="text-blue-400">—</span>' : rpFormat(p.dibayar)}</td>
-                    <td class="p-3 text-right">${sisaText}</td>
-                    <td class="p-3 text-center text-slate-400">${p.status === 'gratis' ? '—' : `${cicLen}/${ac.maxCicilan}`}</td>
-                    <td class="p-3 text-center">${statusBadge}</td>
-                    <td class="p-3 text-center">
-                        <div class="flex gap-1 justify-center flex-wrap">
-                            ${p.status !== 'lunas' && p.status !== 'gratis' && (cicLen < ac.maxCicilan || p.status === 'belum') ? `<button onclick="openModalInputBayar('${ac.id}','${p.siswaId}')" class="bg-emerald-700 hover:bg-emerald-600 text-white text-[9px] font-bold px-2 py-1.5 rounded-lg transition whitespace-nowrap">💰 Bayar</button>` : ''}
-                            ${p.status !== 'gratis' && p.status !== 'lunas' ? `<button onclick="tandaiGratis('${ac.id}','${p.siswaId}')" class="bg-blue-800/50 hover:bg-blue-700 text-blue-300 hover:text-white text-[9px] font-bold px-2 py-1.5 rounded-lg transition whitespace-nowrap">🎁 Gratis</button>` : ''}
-                            ${p.status === 'gratis' ? `<button onclick="batalkanGratis('${ac.id}','${p.siswaId}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 text-[9px] font-bold px-2 py-1.5 rounded-lg transition whitespace-nowrap">↩ Batalkan</button>` : ''}
-                            ${cicLen > 0 ? `<button onclick="lihatRiwayatCicilan('${ac.id}','${p.siswaId}')" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-[9px] font-bold px-2 py-1.5 rounded-lg transition">📋</button>` : ''}
-                            ${p.dibayar > 0 ? `<button onclick="cetakBuktiSiswa('${ac.id}','${p.siswaId}')" class="bg-orange-800/40 hover:bg-orange-700 text-orange-300 hover:text-white text-[9px] font-bold px-2 py-1.5 rounded-lg transition">🧾</button>` : ''}
-                            ${p.status === 'gratis' ? `<button onclick="cetakBuktiGratis('${ac.id}','${p.siswaId}')" class="bg-blue-800/40 hover:bg-blue-700 text-blue-300 hover:text-white text-[9px] font-bold px-2 py-1.5 rounded-lg transition">🧾</button>` : ''}
-                        </div>
-                    </td>
-                </tr>`;
-            }).join('');
-        }
-
-        function bayarSemuaSiswa() {
-            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
-            if (!ac) return;
-            Swal.fire({
-                title: 'Tandai Semua Lunas?',
-                text: 'Semua peserta yang belum lunas akan ditandai LUNAS secara otomatis (tanpa mencatat transaksi)',
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonText: 'Ya, Lunas Semua!',
-                cancelButtonText: 'Batal',
-                background: '#1e293b', color: '#f8fafc'
-            }).then(r => {
-                if (r.isConfirmed) {
-                    (ac.peserta || []).forEach(p => {
-                        if (p.status !== 'lunas' && p.status !== 'gratis') {
-                            const sisa = (ac.biaya || 0) - (p.dibayar || 0);
-                            if (sisa > 0) {
-                                p.dibayar = ac.biaya;
-                                p.cicilan = p.cicilan || [];
-                                p.cicilan.push({ tgl: getTodayLocalStr(), jumlah: sisa, metode: 'Tunai', ket: 'Pelunasan massal', no: generateBuktiNo() });
-                            }
-                            p.status = 'lunas';
-                        }
-                    });
-                    saveDB();
-                    refreshDetailAcara();
-                    renderAcaraList();
-                }
-            });
-        }
 
         function tambahSiswaKeAcara() {
             const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
@@ -22467,7 +22817,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                     const chosen = Array.from(sel.selectedOptions).map(o => o.value);
                     chosen.forEach(sid => {
                         const s = db.siswa.find(x => x.id === sid);
-                        if (s) ac.peserta.push({ siswaId: s.id, nama: s.nama, dibayar: 0, status: 'belum', cicilan: [] });
+                        if (s) ac.peserta.push({ siswaId: s.id, nama: s.nama, dibayar: 0, status: 'belum', cicilan: [], partisipasi: 'siswa' });
                     });
                     saveDB();
                     refreshDetailAcara();
@@ -22477,115 +22827,10 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
         }
 
         // ---- MODAL INPUT BAYAR ----
-        function openModalInputBayar(acaraId, siswaId) {
-            const ac = (db.acaraList || []).find(a => a.id === acaraId);
-            if (!ac) return;
-            const p = (ac.peserta || []).find(x => x.siswaId === siswaId);
-            if (!p) return;
-            _currentAcaraId = acaraId;
-            _currentBayarSiswaId = siswaId;
 
-            const sisa = (ac.biaya || 0) - (p.dibayar || 0);
-            document.getElementById('bayar-siswa-nama').textContent = p.nama;
-            document.getElementById('bayar-total-tagihan').textContent = rpFormat(ac.biaya);
-            document.getElementById('bayar-sudah-bayar').textContent = rpFormat(p.dibayar);
-            document.getElementById('bayar-sisa').textContent = rpFormat(Math.max(0, sisa));
-            document.getElementById('input-jumlah-bayar').value = '';
-            document.getElementById('input-tanggal-bayar').value = getTodayLocalStr();
-            document.getElementById('input-metode-bayar').value = 'Tunai';
-            document.getElementById('input-ket-bayar').value = `Cicilan ke-${(p.cicilan || []).length + 1}`;
-            document.getElementById('bayar-acara-sumber-wrap').innerHTML = renderSumberDanaPicker('acara', siswaId);
-            document.getElementById('modal-input-bayar').classList.remove('hidden');
-        }
 
-        function closeModalInputBayar() {
-            document.getElementById('modal-input-bayar').classList.add('hidden');
-        }
 
-        function setBayarLunas() {
-            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
-            if (!ac) return;
-            const p = (ac.peserta || []).find(x => x.siswaId === _currentBayarSiswaId);
-            if (!p) return;
-            const sisa = (ac.biaya || 0) - (p.dibayar || 0);
-            document.getElementById('input-jumlah-bayar').value = Math.max(0, sisa);
-        }
 
-        function setBayarSetengah() {
-            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
-            if (!ac) return;
-            const p = (ac.peserta || []).find(x => x.siswaId === _currentBayarSiswaId);
-            if (!p) return;
-            const sisa = (ac.biaya || 0) - (p.dibayar || 0);
-            document.getElementById('input-jumlah-bayar').value = Math.round(sisa / 2);
-        }
-
-        function simpanPembayaran() {
-            const jumlah = parseFloat(document.getElementById('input-jumlah-bayar').value) || 0;
-            if (jumlah <= 0) { Swal.fire({ icon: 'warning', title: 'Masukkan jumlah bayar!', background: '#1e293b', color: '#f8fafc' }); return; }
-
-            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
-            if (!ac) return;
-            const p = (ac.peserta || []).find(x => x.siswaId === _currentBayarSiswaId);
-            if (!p) return;
-
-            const sisa = (ac.biaya || 0) - (p.dibayar || 0);
-            const bayarNow = Math.min(jumlah, sisa);
-            const tgl = document.getElementById('input-tanggal-bayar').value || getTodayLocalStr();
-            const metode = document.getElementById('input-metode-bayar').value;
-            const ket = document.getElementById('input-ket-bayar').value.trim();
-            const noBukti = generateBuktiNo();
-            const sumber = getSumberDanaValue('acara');
-
-            let sumberInfo = null;
-            if (sumber === 'tabungan') {
-                const r = prosesPembayaranDariTabungan(p.siswaId, bayarNow, `Bayar Acara "${ac.nama}" — ${ket || 'Cicilan'}`);
-                if (!r.ok) {
-                    Swal.fire({ icon: 'warning', title: 'Saldo Tabungan Tidak Cukup',
-                        html: `Saldo <b>${p.nama}</b> saat ini <b>${rupiah(r.saldoSebelum)}</b>, tidak cukup untuk membayar <b>${rupiah(bayarNow)}</b>.`,
-                        background: '#1e293b', color: '#f8fafc', confirmButtonColor: '#dc2626' });
-                    return;
-                }
-                sumberInfo = { asal: 'tabungan', saldoSebelum: r.saldoSebelum, saldoSesudah: r.saldoSesudah };
-            }
-
-            p.cicilan = p.cicilan || [];
-            const dibayarSebelumnya = p.dibayar || 0;
-            p.dibayar = dibayarSebelumnya + bayarNow;
-            p.cicilan.push({ tgl, jumlah: bayarNow, metode, ket, no: noBukti, sumberDana: sumberInfo });
-
-            const sisaAkhir = (ac.biaya || 0) - p.dibayar;
-            if (sisaAkhir <= 0) { p.status = 'lunas'; p.dibayar = ac.biaya; }
-            else if (p.cicilan.length >= ac.maxCicilan && sisaAkhir > 0) { p.status = 'cicilan'; }
-            else { p.status = p.dibayar > 0 ? 'cicilan' : 'belum'; }
-
-            saveDB();
-
-            // Siapkan data bukti
-            const siswa = db.siswa.find(s => s.id === p.siswaId) || { nama: p.nama };
-            _buktiDataTemp = {
-                no: noBukti,
-                tgl,
-                nama: p.nama,
-                kelas: db.profil?.kelas || '-',
-                acara: ac.nama,
-                kategori: ac.kategori,
-                metode,
-                totalTagihan: ac.biaya,
-                dibayarSebelumnya,
-                dibayarSkrg: bayarNow,
-                sisaAkhir: Math.max(0, (ac.biaya - p.dibayar)),
-                status: p.status,
-                riwayat: p.cicilan || [],
-                sumberDana: sumberInfo
-            };
-
-            closeModalInputBayar();
-            tampilkanBuktiPembayaran(_buktiDataTemp);
-
-            if (_currentAcaraId) refreshDetailAcara();
-            renderAcaraList();
-        }
 
         // ---- TANDAI GRATIS (Anak Yatim / Bebas Bayar) ----
         function tandaiGratis(acaraId, siswaId) {
@@ -22659,6 +22904,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                     p.keterangan_gratis = '';
                     p.dibayar = 0;
                     p.cicilan = [];
+                    hitungStatusBayar(ac, p);
                     saveDB();
                     refreshDetailAcara();
                     renderAcaraList();
@@ -22683,6 +22929,9 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
             document.getElementById('bukti-acara').textContent = ac.nama;
             document.getElementById('bukti-kategori').textContent = ac.kategori;
             document.getElementById('bukti-metode').textContent = '—';
+            isiPartisipasiBukti(infoPartisipasiBukti(ac, p));
+            const lblKetGratis = document.getElementById('bukti-ket-gratis-label');
+            if (lblKetGratis) lblKetGratis.textContent = 'Ket. Bebas Bayar';
             document.getElementById('bukti-total-tagihan').textContent = '🎁 GRATIS';
             document.getElementById('bukti-sebelumnya').textContent = 'Rp 0';
             document.getElementById('bukti-dibayar-skrg').textContent = 'Rp 0';
@@ -22743,6 +22992,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
             document.getElementById('bukti-acara').textContent = d.acara;
             document.getElementById('bukti-kategori').textContent = d.kategori;
             document.getElementById('bukti-metode').textContent = d.metode;
+            isiPartisipasiBukti(d.info);
             document.getElementById('bukti-total-tagihan').textContent = rpFormat(d.totalTagihan);
             document.getElementById('bukti-sebelumnya').textContent = rpFormat(d.dibayarSebelumnya);
             document.getElementById('bukti-dibayar-skrg').textContent = rpFormat(d.dibayarSkrg);
@@ -22754,7 +23004,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
 
             // Reset judul section riwayat ke default
             const riwayatTitleNormal = document.getElementById('bukti-riwayat-title');
-            if (riwayatTitleNormal) riwayatTitleNormal.textContent = 'Riwayat Cicilan';
+            if (riwayatTitleNormal) riwayatTitleNormal.textContent = 'Riwayat Pembayaran';
 
             const sumberRowAcara = document.getElementById('bukti-sumber-row');
             if (d.sumberDana && d.sumberDana.asal === 'tabungan') {
@@ -22769,7 +23019,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                 statusBadgeEl.textContent = '✅ LUNAS';
                 statusBadgeEl.className = 'font-black px-3 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-700';
             } else {
-                statusBadgeEl.textContent = '🔄 CICILAN';
+                statusBadgeEl.textContent = (d.info && d.info.tidakIkut) ? '🔄 BAYAR SEBAGIAN (TIDAK IKUT)' : '🔄 CICILAN';
                 statusBadgeEl.className = 'font-black px-3 py-0.5 rounded-full text-[11px] bg-amber-100 text-amber-700';
             }
 
@@ -22795,11 +23045,11 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
             // Riwayat cicilan
             const riwayatSec = document.getElementById('bukti-riwayat-section');
             const riwayatList = document.getElementById('bukti-riwayat-list');
-            if (d.riwayat && d.riwayat.length > 1) {
+            if (d.riwayat && d.riwayat.length >= 1) {
                 riwayatSec.classList.remove('hidden');
                 riwayatList.innerHTML = d.riwayat.map((r, i) =>
                     `<div class="flex justify-between text-[10px] py-1 border-b border-slate-100">
-                        <span class="text-slate-500">Cicilan ${i+1} (${formatTanggalIndo(r.tgl)}) — ${r.metode}</span>
+                        <span class="text-slate-500">Pembayaran ${i+1} (${formatTanggalIndo(r.tgl)}) — ${r.metode}</span>
                         <span class="font-bold text-slate-700">${rpFormat(r.jumlah)}</span>
                     </div>`
                 ).join('');
@@ -22819,6 +23069,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                 return;
             }
             const lastCic = p.cicilan[p.cicilan.length - 1];
+            const tagihan = tagihanPeserta(ac, p);
             _buktiDataTemp = {
                 no: lastCic.no || generateBuktiNo(),
                 tgl: lastCic.tgl,
@@ -22827,15 +23078,70 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                 acara: ac.nama,
                 kategori: ac.kategori,
                 metode: lastCic.metode,
-                totalTagihan: ac.biaya,
+                totalTagihan: tagihan,
                 dibayarSebelumnya: p.dibayar - lastCic.jumlah,
                 dibayarSkrg: lastCic.jumlah,
-                sisaAkhir: Math.max(0, (ac.biaya - p.dibayar)),
+                sisaAkhir: Math.max(0, tagihan - p.dibayar),
                 status: p.status,
                 riwayat: p.cicilan,
-                sumberDana: lastCic.sumberDana || null
+                sumberDana: lastCic.sumberDana || null,
+                info: infoPartisipasiBukti(ac, p)
             };
             tampilkanBuktiPembayaran(_buktiDataTemp);
+        }
+
+        // ---- BUKTI: SISWA TIDAK IKUT & BELUM ADA PEMBAYARAN ----
+        function cetakBuktiTidakIkut(acaraId, siswaId) {
+            const ac = (db.acaraList || []).find(a => a.id === acaraId);
+            if (!ac) return;
+            const p = (ac.peserta || []).find(x => x.siswaId === siswaId);
+            if (!p) return;
+            const pr = db.profil || {};
+            const tagihan = tagihanPeserta(ac, p);
+
+            document.getElementById('bukti-sekolah-nama').textContent = pr.sekolah || 'Nama Sekolah';
+            document.getElementById('bukti-sekolah-alamat').textContent = (pr.alamat || '') + (pr.kota ? ', ' + pr.kota : '');
+            document.getElementById('bukti-no').textContent = generateBuktiNo();
+            document.getElementById('bukti-tanggal').textContent = formatTanggalIndo(getTodayLocalStr());
+            document.getElementById('bukti-nama').textContent = p.nama;
+            document.getElementById('bukti-kelas').textContent = pr.kelas || '-';
+            document.getElementById('bukti-acara').textContent = ac.nama;
+            document.getElementById('bukti-kategori').textContent = ac.kategori;
+            document.getElementById('bukti-metode').textContent = '—';
+            isiPartisipasiBukti(infoPartisipasiBukti(ac, p));
+            document.getElementById('bukti-total-tagihan').textContent = tagihan > 0 ? rpFormat(tagihan) : 'Tidak ditagih';
+            document.getElementById('bukti-sebelumnya').textContent = 'Rp 0';
+            document.getElementById('bukti-dibayar-skrg').textContent = 'Rp 0';
+            document.getElementById('bukti-sisa-akhir').textContent = rpFormat(tagihan);
+
+            const badge = document.getElementById('bukti-status-badge');
+            badge.textContent = tagihan > 0 ? '🚫 TIDAK IKUT — BELUM ADA PEMBAYARAN' : '🚫 TIDAK IKUT — TIDAK ADA TAGIHAN';
+            badge.className = 'font-black px-3 py-0.5 rounded-full text-[11px] bg-slate-200 text-slate-700';
+
+            const sumberRow = document.getElementById('bukti-sumber-row');
+            if (sumberRow) sumberRow.classList.add('hidden');
+            const ketRow = document.getElementById('bukti-ket-gratis-row');
+            if (ketRow) ketRow.classList.add('hidden');
+
+            const sec = document.getElementById('bukti-riwayat-section');
+            const list = document.getElementById('bukti-riwayat-list');
+            const title = document.getElementById('bukti-riwayat-title');
+            if (title) title.textContent = 'Catatan Ketidakikutan';
+            sec.classList.remove('hidden');
+            list.innerHTML = `<div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
+                <p style="font-size:10px;font-weight:700;color:#334155;margin-bottom:2px;">📋 Siswa tidak mengikuti acara</p>
+                <p style="font-size:10px;color:#475569;">Alasan: ${acEsc(p.alasanTidakIkut || '-')}.${tagihan > 0 ? ` Biaya yang ditanggung ${rpFormat(tagihan)}; belum ada pembayaran.` : ' Tidak ada biaya yang ditagihkan.'}</p>
+            </div>`;
+
+            document.getElementById('bukti-wali-kelas').textContent = '(' + (pr.wali || pr.nama || '-') + ')';
+            const ttdImg = document.getElementById('bukti-ttd-wali-img');
+            const ttdPh = document.getElementById('bukti-ttd-wali-placeholder');
+            if (ttdImg && ttdPh) {
+                const ttdData = pr.ttdWali || '';
+                if (ttdData) { ttdImg.src = ttdData; ttdImg.style.display = 'block'; ttdPh.style.display = 'none'; }
+                else { ttdImg.src = ''; ttdImg.style.display = 'none'; ttdPh.style.display = 'block'; }
+            }
+            document.getElementById('modal-bukti-bayar').classList.remove('hidden');
         }
 
         function cetakBuktiPDF() {
@@ -22851,6 +23157,11 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
             const namaAcara    = document.getElementById('bukti-acara')?.textContent         || '';
             const kategori     = document.getElementById('bukti-kategori')?.textContent      || '';
             const metode       = document.getElementById('bukti-metode')?.textContent        || '';
+            const partisipasiTxt = document.getElementById('bukti-partisipasi-val')?.textContent || '';
+            const keluargaRowEl  = document.getElementById('bukti-keluarga-row');
+            const keluargaTxt    = (keluargaRowEl && !keluargaRowEl.classList.contains('hidden'))
+                ? (document.getElementById('bukti-keluarga-val')?.textContent || '') : '';
+            const riwayatTitle   = document.getElementById('bukti-riwayat-title')?.textContent || 'Riwayat Pembayaran';
             const totalTagihan = document.getElementById('bukti-total-tagihan')?.textContent || 'Rp 0';
             const sebelumnya   = document.getElementById('bukti-sebelumnya')?.textContent    || 'Rp 0';
             const dibayarSkrg  = document.getElementById('bukti-dibayar-skrg')?.textContent  || 'Rp 0';
@@ -22858,6 +23169,8 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
             const statusBadge  = document.getElementById('bukti-status-badge');
             const statusText   = statusBadge?.textContent || '-';
             const isLunas      = statusText.includes('LUNAS');
+            const badgeCls     = isLunas ? 'status-lunas' : statusText.includes('GRATIS') ? 'status-gratis'
+                               : statusText.includes('TIDAK IKUT') && !statusText.includes('SEBAGIAN') ? 'status-tidak' : 'status-cicilan';
             const waliKelas    = document.getElementById('bukti-wali-kelas')?.textContent    || '';
             const ttdWaliSrc   = pr.ttdWali || '';
 
@@ -22944,6 +23257,8 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
   }
   .status-lunas   { background: #dcfce7; color: #166534; }
   .status-cicilan { background: #fef3c7; color: #92400e; }
+  .status-gratis  { background: #dbeafe; color: #1d4ed8; }
+  .status-tidak   { background: #e2e8f0; color: #475569; }
 
   /* Riwayat cicilan */
   .riwayat-title { font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
@@ -23000,6 +23315,8 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
       <tr><td>Nama Acara</td><td>${namaAcara}</td></tr>
       <tr><td>Kategori</td><td>${kategori}</td></tr>
       <tr><td>Metode Bayar</td><td>${metode}</td></tr>
+      ${partisipasiTxt ? `<tr><td>Keikutsertaan</td><td>${partisipasiTxt}</td></tr>` : ''}
+      ${keluargaTxt ? `<tr><td>Keluarga Ikut</td><td>${keluargaTxt}</td></tr>` : ''}
     </table>
 
     <!-- Nominal -->
@@ -23013,14 +23330,14 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
         <span style="font-weight:800;color:${isLunas?'#059669':'#dc2626'}">${sisaAkhir}</span>
       </div>
       <div style="text-align:right;margin-top:8px;">
-        <span class="status-badge ${isLunas?'status-lunas':'status-cicilan'}">${statusText}</span>
+        <span class="status-badge ${badgeCls}">${statusText}</span>
       </div>
     </div>
 
     <!-- Riwayat Cicilan -->
     ${riwayatHTML ? `
     <div style="margin-bottom:14px;">
-      <div class="riwayat-title">Riwayat Cicilan</div>
+      <div class="riwayat-title">${riwayatTitle}</div>
       ${riwayatHTML.replace(/<div class="flex justify-between text-\[10px\][^>]*>/g,'<div class="riwayat-row">')}
     </div>` : ''}
 
@@ -23073,164 +23390,248 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
             const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
             if (!ac) return;
             const pr = db.profil || {};
+            const E = acEsc;
             const peserta = ac.peserta || [];
-            const terkumpul = peserta.reduce((s, p) => s + (p.dibayar || 0), 0);
-            const target = (ac.biaya || 0) * peserta.length;
 
+            // ---- Hitung ringkasan ----
+            let totalTagihan = 0, terkumpul = 0, terkumpulTI = 0;
+            let nSendiri = 0, nKel = 0, orangKel = 0, nTI = 0, nTIBayarSebagian = 0, nTIBelumBayar = 0, nTITanpaTagihan = 0;
+            let nLunas = 0, nCicil = 0, nBelum = 0, nGratis = 0;
+            peserta.forEach(p => {
+                const t = tagihanPeserta(ac, p);
+                totalTagihan += t;
+                terkumpul += (p.dibayar || 0);
+                if (p.partisipasi === 'tidak_ikut') {
+                    nTI++;
+                    terkumpulTI += (p.dibayar || 0);
+                    if (t <= 0 && (p.dibayar || 0) <= 0) nTITanpaTagihan++;
+                    else if ((p.dibayar || 0) > 0 && (p.dibayar || 0) < t) nTIBayarSebagian++;
+                    else if ((p.dibayar || 0) <= 0) nTIBelumBayar++;
+                } else if (p.partisipasi === 'keluarga' && p.keluarga) { nKel++; orangKel += (p.keluarga.jumlah || 0); }
+                else nSendiri++;
+                if (p.status === 'lunas') nLunas++;
+                else if (p.status === 'cicilan') nCicil++;
+                else if (p.status === 'belum') nBelum++;
+                else if (p.status === 'gratis') nGratis++;
+            });
+            const sisaTotal = Math.max(0, totalTagihan - terkumpul);
+            const pct = totalTagihan > 0 ? Math.min(100, Math.round((terkumpul / totalTagihan) * 100)) : 0;
+            const tanggalCetak = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            const badgeOf = (p) => {
+                const isTI = p.partisipasi === 'tidak_ikut';
+                if (p.status === 'lunas') return ['badge-lunas', 'LUNAS'];
+                if (p.status === 'cicilan') return ['badge-cicilan', isTI ? 'SEBAGIAN' : 'CICILAN'];
+                if (p.status === 'gratis') return ['badge-gratis', 'GRATIS'];
+                if (p.status === 'tidak_ikut') return ['badge-tidak', tagihanPeserta(ac, p) > 0 ? 'TIDAK BAYAR' : 'TIDAK IKUT'];
+                return ['badge-belum', 'BELUM'];
+            };
+
+            // ---- Tabel utama ----
             const rows = peserta.map((p, i) => {
+                const t = tagihanPeserta(ac, p);
+                const sisa = sisaPeserta(ac, p);
                 const isGratis = p.status === 'gratis';
-                const sisa = isGratis ? 0 : Math.max(0, (ac.biaya || 0) - (p.dibayar || 0));
-                const statusText = p.status === 'lunas' ? 'LUNAS'
-                                 : p.status === 'cicilan' ? 'CICILAN'
-                                 : isGratis ? 'GRATIS' : 'BELUM';
-                const badgeClass = p.status === 'lunas' ? 'badge-lunas'
-                                 : p.status === 'cicilan' ? 'badge-cicilan'
-                                 : isGratis ? 'badge-gratis' : 'badge-belum';
-                const sisaColor  = sisa > 0 ? '#dc2626' : '#059669';
-                const tagihanCell = isGratis
-                    ? `<span style="color:#2563eb;font-weight:700;">—</span>`
-                    : rpFormat(ac.biaya);
-                const dibayarCell = isGratis
-                    ? `<span style="color:#2563eb;">—</span>`
-                    : `<span style="color:#059669;font-weight:700;">${rpFormat(p.dibayar)}</span>`;
-                const sisaCell = isGratis
-                    ? `<span style="color:#2563eb;">—</span>`
-                    : `<span style="color:${sisaColor};font-weight:700;">${rpFormat(sisa)}</span>`;
-                const ketGratis = isGratis && p.keterangan_gratis
-                    ? `<div style="font-size:9px;color:#2563eb;font-style:italic;margin-top:2px;">📋 ${p.keterangan_gratis}</div>`
-                    : (isGratis ? `<div style="font-size:9px;color:#93c5fd;font-style:italic;margin-top:2px;">Bebas biaya (ketentuan madrasah)</div>` : '');
-                return `<tr style="${isGratis ? 'background:#eff6ff;' : ''}">
-                    <td style="padding:7px 8px;font-size:11px;color:#94a3b8;text-align:center;">${i+1}</td>
-                    <td style="padding:7px 8px;font-size:11px;font-weight:600;color:#1e293b;">${p.nama}${ketGratis}</td>
-                    <td style="padding:7px 8px;font-size:11px;text-align:right;">${tagihanCell}</td>
-                    <td style="padding:7px 8px;font-size:11px;text-align:right;">${dibayarCell}</td>
-                    <td style="padding:7px 8px;font-size:11px;text-align:right;">${sisaCell}</td>
-                    <td style="padding:7px 8px;text-align:center;"><span class="${badgeClass}">${statusText}</span></td>
+                const isTI = p.partisipasi === 'tidak_ikut';
+                const tanpaTagihan = isTI && t <= 0 && (p.dibayar || 0) <= 0;
+                const [bc, bt] = badgeOf(p);
+                let ikut = 'Ikut (siswa)', ket = '';
+                if (p.partisipasi === 'keluarga' && p.keluarga) {
+                    ikut = `Ikut + keluarga (${p.keluarga.jumlah} org)`;
+                    ket = (p.keluarga.daftar || []).join(', ');
+                } else if (isTI) {
+                    ikut = 'Tidak ikut';
+                    ket = p.alasanTidakIkut || '';
+                }
+                if (isGratis && p.keterangan_gratis) ket = (ket ? ket + ' • ' : '') + 'Gratis: ' + p.keterangan_gratis;
+                const dash = '<span style="color:#94a3b8;">—</span>';
+                return `<tr style="${isGratis ? 'background:#eff6ff;' : isTI ? 'background:#f8fafc;' : p.partisipasi === 'keluarga' ? 'background:#fdf2f8;' : ''}">
+                    <td class="ctr">${i + 1}</td>
+                    <td style="font-weight:700;">${E(p.nama)}</td>
+                    <td>${E(ikut)}</td>
+                    <td class="num">${isGratis ? dash : tanpaTagihan ? '<span style="color:#94a3b8;">Tidak ditagih</span>' : rpFormat(t)}</td>
+                    <td class="num" style="color:#059669;font-weight:700;">${isGratis ? dash : rpFormat(p.dibayar)}</td>
+                    <td class="num" style="font-weight:700;color:${sisa > 0 ? '#dc2626' : '#059669'};">${(isGratis || tanpaTagihan) ? dash : rpFormat(sisa)}</td>
+                    <td class="ctr"><span class="${bc}">${bt}</span></td>
+                    <td style="font-size:9.5px;color:#475569;">${E(ket)}</td>
                 </tr>`;
             }).join('');
 
-            const jumlahGratis = peserta.filter(p => p.status === 'gratis').length;
-            const pct = target > 0 ? Math.round((terkumpul / target) * 100) : 0;
-            const tanggalCetak2 = new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+            // ---- Rincian keluarga ----
+            const pesertaKel = peserta.filter(p => p.partisipasi === 'keluarga' && p.keluarga);
+            const secKeluarga = pesertaKel.length === 0 ? '' : `
+  <div class="sec-title">👨‍👩‍👧 Rincian Siswa yang Ikut Bersama Orang Tua / Keluarga</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th class="ctr" style="width:30px;">No</th><th>Nama Siswa</th><th>Anggota Keluarga</th><th class="ctr">Jumlah</th><th class="num">Biaya/Orang</th><th class="num">Biaya Keluarga</th><th class="num">Total Tagihan</th></tr></thead>
+    <tbody>${pesertaKel.map((p, i) => `<tr>
+      <td class="ctr">${i + 1}</td><td style="font-weight:700;">${E(p.nama)}</td>
+      <td style="font-size:10px;">${E((p.keluarga.daftar || []).join(', ') || '-')}</td>
+      <td class="ctr">${p.keluarga.jumlah}</td>
+      <td class="num">${rpFormat(p.keluarga.biaya)}</td>
+      <td class="num">${rpFormat(p.keluarga.jumlah * p.keluarga.biaya)}</td>
+      <td class="num" style="font-weight:700;">${rpFormat(tagihanPeserta(ac, p))}</td></tr>`).join('')}
+    <tr style="background:#fdf2f8;font-weight:800;"><td colspan="3" class="num">Total</td><td class="ctr">${orangKel}</td><td></td>
+      <td class="num">${rpFormat(pesertaKel.reduce((s, p) => s + p.keluarga.jumlah * p.keluarga.biaya, 0))}</td>
+      <td class="num">${rpFormat(pesertaKel.reduce((s, p) => s + tagihanPeserta(ac, p), 0))}</td></tr>
+    </tbody></table></div>`;
+
+            // ---- Rincian siswa tidak ikut ----
+            const pesertaTI = peserta.filter(p => p.partisipasi === 'tidak_ikut');
+            const secTI = pesertaTI.length === 0 ? '' : `
+  <div class="sec-title">🚫 Daftar Siswa yang Tidak Ikut Acara</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th class="ctr" style="width:30px;">No</th><th>Nama Siswa</th><th>Alasan</th><th class="num">Biaya Ditanggung</th><th class="num">Dibayar</th><th class="num">Sisa</th><th class="ctr">Keterangan</th></tr></thead>
+    <tbody>${pesertaTI.map((p, i) => {
+        const t = tagihanPeserta(ac, p), d = p.dibayar || 0;
+        const ketBayar = t <= 0 && d <= 0 ? 'Tidak ditagih' : d <= 0 ? 'Tidak membayar' : d >= t ? 'Lunas' : 'Bayar sebagian';
+        return `<tr><td class="ctr">${i + 1}</td><td style="font-weight:700;">${E(p.nama)}</td><td>${E(p.alasanTidakIkut || '-')}</td>
+        <td class="num">${t > 0 ? rpFormat(t) : '—'}</td><td class="num" style="color:#059669;font-weight:700;">${rpFormat(d)}</td>
+        <td class="num" style="color:${sisaPeserta(ac, p) > 0 ? '#dc2626' : '#059669'};font-weight:700;">${t > 0 ? rpFormat(sisaPeserta(ac, p)) : '—'}</td>
+        <td class="ctr">${ketBayar}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+
+            // ---- Riwayat pembayaran ----
+            const riwayat = [];
+            peserta.forEach(p => (p.cicilan || []).forEach(c => riwayat.push({ nama: p.nama, ...c })));
+            riwayat.sort((a, b) => String(a.tgl || '').localeCompare(String(b.tgl || '')));
+            const secRiwayat = riwayat.length === 0 ? '' : `
+  <div class="sec-title">🧾 Riwayat Seluruh Pembayaran</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th class="ctr" style="width:30px;">No</th><th>Tanggal</th><th>Nama Siswa</th><th>Metode</th><th>Keterangan</th><th>No. Bukti</th><th class="num">Jumlah</th></tr></thead>
+    <tbody>${riwayat.map((c, i) => `<tr><td class="ctr">${i + 1}</td><td>${formatTanggalIndo(c.tgl)}</td><td style="font-weight:700;">${E(c.nama)}</td>
+      <td>${E(c.metode || '-')}</td><td>${E(c.ket || '')}</td><td style="font-size:9px;color:#64748b;">${E(c.no || '-')}</td>
+      <td class="num" style="font-weight:700;color:#059669;">${rpFormat(c.jumlah)}</td></tr>`).join('')}
+    <tr style="background:#f0fdf4;font-weight:800;"><td colspan="6" class="num">Total Pembayaran Masuk</td><td class="num" style="color:#059669;">${rpFormat(riwayat.reduce((s, c) => s + (c.jumlah || 0), 0))}</td></tr>
+    </tbody></table></div>`;
 
             const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rekap Pembayaran — ${ac.nama}</title>
+<title>Rekap Pembayaran — ${E(ac.nama)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; background: #f1f5f9; padding: 24px 16px; color: #1e293b; }
-  .wrap { max-width: 720px; margin: 0 auto; background: #fff; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.10); overflow: hidden; }
-
-  /* HEADER */
-  .hdr { background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%); padding: 20px 24px; text-align: center; }
+  .wrap { max-width: 1040px; margin: 0 auto; background: #fff; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.10); overflow: hidden; }
+  .hdr { background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%); padding: 20px 24px; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .hdr-sekolah { font-size: 15px; font-weight: 900; color: #fff; text-transform: uppercase; letter-spacing: 0.04em; }
   .hdr-alamat  { font-size: 9.5px; color: rgba(255,255,255,0.75); margin-top: 3px; }
   .hdr-badge   { display: inline-block; margin-top: 10px; background: rgba(255,255,255,0.18); color: #fff; font-size: 10px; font-weight: 800; padding: 4px 18px; border-radius: 999px; letter-spacing: 0.06em; border: 1px solid rgba(255,255,255,0.3); }
-
-  /* META INFO */
-  .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border-bottom: 1px solid #f1f5f9; }
-  .meta-item { padding: 10px 20px; border-right: 1px solid #f1f5f9; }
-  .meta-item:nth-child(even) { border-right: none; }
+  .meta { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid #f1f5f9; }
+  .meta-item { padding: 10px 16px; border-right: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; }
   .meta-label { font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
   .meta-val   { font-size: 11px; font-weight: 700; color: #1e293b; }
-
-  /* TABLE */
-  .tbl-wrap { padding: 16px 20px; }
+  .sec-title { font-size: 11px; font-weight: 800; color: #9a3412; margin: 14px 20px 0; text-transform: uppercase; letter-spacing: 0.04em; }
+  .tbl-wrap { padding: 8px 20px 4px; }
   table { width: 100%; border-collapse: collapse; font-size: 11px; }
-  thead tr { background: #f8fafc; }
-  th { padding: 8px 8px; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 2px solid #e2e8f0; }
-  td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-  tr:last-child td { border-bottom: none; }
-  tbody tr:hover { background: #fafafa; }
-  .num { text-align: right; }
-  .ctr { text-align: center; }
+  thead tr { background: #f8fafc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  th { padding: 7px 8px; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid #e2e8f0; text-align: left; }
+  td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; font-size: 11px; }
+  tr { page-break-inside: avoid; }
+  .num { text-align: right !important; }
+  .ctr { text-align: center !important; }
   .badge-lunas   { display:inline-block; background:#dcfce7; color:#166534; font-size:9px; font-weight:800; padding:2px 8px; border-radius:999px; }
   .badge-cicilan { display:inline-block; background:#fef3c7; color:#92400e; font-size:9px; font-weight:800; padding:2px 8px; border-radius:999px; }
   .badge-belum   { display:inline-block; background:#fee2e2; color:#991b1b; font-size:9px; font-weight:800; padding:2px 8px; border-radius:999px; }
   .badge-gratis  { display:inline-block; background:#dbeafe; color:#1d4ed8; font-size:9px; font-weight:800; padding:2px 8px; border-radius:999px; }
-
-  /* SUMMARY */
-  .summary { margin: 0 20px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; }
-  .sum-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 6px; color: #64748b; }
+  .badge-tidak   { display:inline-block; background:#e2e8f0; color:#475569; font-size:9px; font-weight:800; padding:2px 8px; border-radius:999px; }
+  .sum-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 14px 20px 8px; }
+  .sum-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; page-break-inside: avoid; }
+  .sum-box h4 { font-size: 9.5px; font-weight: 800; color: #9a3412; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .sum-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; color: #64748b; }
   .sum-row strong { color: #1e293b; }
   .sum-row.green strong { color: #059669; }
-  .sum-row.red   strong { color: #dc2626; }
+  .sum-row.red strong { color: #dc2626; }
   .progress-bar { background: #e2e8f0; border-radius: 4px; height: 8px; margin-top: 8px; overflow: hidden; }
-  .progress-fill { height: 8px; background: linear-gradient(90deg, #059669, #10b981); border-radius: 4px; }
+  .progress-fill { height: 8px; background: #10b981; border-radius: 4px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .progress-label { font-size: 9.5px; color: #94a3b8; text-align: right; margin-top: 3px; }
-
-  /* TTD */
-  .ttd-section { display: flex; justify-content: space-between; padding: 20px 40px 24px; border-top: 1px solid #f1f5f9; }
-  .ttd-col { text-align: center; min-width: 130px; }
+  .ttd-section { display: flex; justify-content: space-between; padding: 20px 60px 24px; border-top: 1px solid #f1f5f9; margin-top: 10px; page-break-inside: avoid; }
+  .ttd-col { text-align: center; min-width: 150px; }
   .ttd-label { font-size: 9.5px; color: #64748b; margin-bottom: 8px; line-height: 1.5; }
   .ttd-img   { max-width: 110px; max-height: 56px; object-fit: contain; display: block; margin: 0 auto 4px; }
-  .ttd-line  { width: 120px; border-bottom: 1px solid #94a3b8; margin: 40px auto 5px; }
-  .ttd-line-sign { width: 120px; border-bottom: 1px solid #94a3b8; margin: 5px auto; }
+  .ttd-line  { width: 130px; border-bottom: 1px solid #94a3b8; margin: 40px auto 5px; }
+  .ttd-line-sign { width: 130px; border-bottom: 1px solid #94a3b8; margin: 5px auto; }
   .ttd-nama  { font-size: 9.5px; color: #475569; font-weight: 700; }
-
-  /* FOOTER */
   .footer { text-align: center; font-size: 8.5px; color: #94a3b8; padding: 10px 20px 16px; border-top: 1px solid #f1f5f9; }
-
   @media print {
     body { background: #fff; padding: 0; }
     .wrap { box-shadow: none; border-radius: 0; max-width: 100%; }
-    @page { margin: 8mm; size: A4 portrait; }
+    @page { margin: 8mm; size: A4 landscape; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
-
-  <!-- HEADER -->
   <div class="hdr">
-    <div class="hdr-sekolah">${pr.sekolah||'Nama Sekolah'}</div>
-    ${pr.alamat ? `<div class="hdr-alamat">${pr.alamat}</div>` : ''}
-    <div class="hdr-badge">REKAP PEMBAYARAN ACARA</div>
+    <div class="hdr-sekolah">${E(pr.sekolah || 'Nama Sekolah')}</div>
+    ${pr.alamat ? `<div class="hdr-alamat">${E(pr.alamat)}</div>` : ''}
+    <div class="hdr-badge">REKAP LENGKAP PEMBAYARAN ACARA</div>
   </div>
 
-  <!-- META INFO -->
   <div class="meta">
-    <div class="meta-item"><div class="meta-label">Nama Acara</div><div class="meta-val">${ac.nama}</div></div>
-    <div class="meta-item"><div class="meta-label">Kategori</div><div class="meta-val">${ac.kategori||'-'}</div></div>
+    <div class="meta-item"><div class="meta-label">Nama Acara</div><div class="meta-val">${E(ac.nama)}</div></div>
+    <div class="meta-item"><div class="meta-label">Kategori</div><div class="meta-val">${E(ac.kategori || '-')}</div></div>
     <div class="meta-item"><div class="meta-label">Tanggal Acara</div><div class="meta-val">${ac.tanggal ? formatTanggalIndo(ac.tanggal) : '-'}</div></div>
+    <div class="meta-item"><div class="meta-label">Batas Bayar</div><div class="meta-val">${ac.batas ? formatTanggalIndo(ac.batas) : '-'}</div></div>
     <div class="meta-item"><div class="meta-label">Biaya / Siswa</div><div class="meta-val">${rpFormat(ac.biaya)}</div></div>
-    <div class="meta-item"><div class="meta-label">Wali Kelas</div><div class="meta-val">${pr.wali||pr.nama||'-'}</div></div>
-    <div class="meta-item"><div class="meta-label">Kelas</div><div class="meta-val">${pr.kelas||'-'}</div></div>
+    <div class="meta-item"><div class="meta-label">Biaya / Anggota Keluarga</div><div class="meta-val">${ac.biayaKeluarga > 0 ? rpFormat(ac.biayaKeluarga) : 'Sesuai input per siswa'}</div></div>
+    <div class="meta-item"><div class="meta-label">Wali Kelas</div><div class="meta-val">${E(pr.wali || pr.nama || '-')}</div></div>
+    <div class="meta-item"><div class="meta-label">Kelas</div><div class="meta-val">${E(pr.kelas || '-')}</div></div>
   </div>
 
-  <!-- TABLE -->
+  <div class="sec-title">Daftar Seluruh Peserta</div>
   <div class="tbl-wrap">
     <table>
       <thead>
         <tr>
-          <th class="ctr" style="width:32px;">No</th>
+          <th class="ctr" style="width:30px;">No</th>
           <th>Nama Siswa</th>
+          <th>Keikutsertaan</th>
           <th class="num">Tagihan</th>
           <th class="num">Dibayar</th>
           <th class="num">Sisa</th>
           <th class="ctr">Status</th>
+          <th>Keterangan</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
     </table>
   </div>
 
-  <!-- SUMMARY -->
-  <div class="summary">
-    <div class="sum-row"><span>Total Peserta</span><strong>${peserta.length} siswa</strong></div>
-    ${jumlahGratis > 0 ? `<div class="sum-row" style="color:#2563eb;"><span>🎁 Bebas Bayar (Gratis)</span><strong style="color:#2563eb;">${jumlahGratis} siswa</strong></div>` : ''}
-    <div class="sum-row green"><span>Total Terkumpul</span><strong>${rpFormat(terkumpul)}</strong></div>
-    <div class="sum-row red"><span>Sisa Target</span><strong>${rpFormat(target - terkumpul)}</strong></div>
-    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;"></div></div>
-    <div class="progress-label">Progress: ${pct}%</div>
+  <div class="sum-grid">
+    <div class="sum-box">
+      <h4>Keikutsertaan</h4>
+      <div class="sum-row"><span>Total Siswa Terdaftar</span><strong>${peserta.length}</strong></div>
+      <div class="sum-row"><span>Ikut (siswa saja)</span><strong>${nSendiri}</strong></div>
+      <div class="sum-row"><span>Ikut bersama keluarga</span><strong>${nKel} siswa (+${orangKel} orang)</strong></div>
+      <div class="sum-row"><span>Tidak ikut</span><strong>${nTI}</strong></div>
+      <div class="sum-row"><span>Total orang berangkat</span><strong>${nSendiri + nKel + orangKel} orang</strong></div>
+    </div>
+    <div class="sum-box">
+      <h4>Status Pembayaran</h4>
+      <div class="sum-row"><span>Lunas</span><strong>${nLunas}</strong></div>
+      <div class="sum-row"><span>Cicilan / bayar sebagian</span><strong>${nCicil}</strong></div>
+      <div class="sum-row"><span>Belum bayar</span><strong>${nBelum}</strong></div>
+      <div class="sum-row"><span>🎁 Gratis / bebas bayar</span><strong>${nGratis}</strong></div>
+      <div class="sum-row"><span>🚫 Tidak ikut: tidak bayar</span><strong>${nTIBelumBayar + nTITanpaTagihan}</strong></div>
+      <div class="sum-row"><span>🚫 Tidak ikut: bayar sebagian</span><strong>${nTIBayarSebagian}</strong></div>
+    </div>
+    <div class="sum-box">
+      <h4>Keuangan</h4>
+      <div class="sum-row"><span>Total Tagihan</span><strong>${rpFormat(totalTagihan)}</strong></div>
+      <div class="sum-row green"><span>Total Terkumpul</span><strong>${rpFormat(terkumpul)}</strong></div>
+      ${terkumpulTI > 0 ? `<div class="sum-row"><span>&nbsp;&nbsp;↳ dari siswa tidak ikut</span><strong>${rpFormat(terkumpulTI)}</strong></div>` : ''}
+      <div class="sum-row red"><span>Sisa Tagihan</span><strong>${rpFormat(sisaTotal)}</strong></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;"></div></div>
+      <div class="progress-label">Progress: ${pct}%</div>
+    </div>
   </div>
+  ${secKeluarga}
+  ${secTI}
+  ${secRiwayat}
 
-  <!-- TTD -->
   <div class="ttd-section">
     <div class="ttd-col">
       <div class="ttd-label">Mengetahui,<br>Kepala Sekolah</div>
@@ -23242,11 +23643,11 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
       ${pr.ttdWali
         ? `<img src="${pr.ttdWali}" class="ttd-img" /><div class="ttd-line-sign"></div>`
         : `<div class="ttd-line"></div>`}
-      <div class="ttd-nama">(${pr.wali||pr.nama||'.....................'})</div>
+      <div class="ttd-nama">(${E(pr.wali || pr.nama || '.....................')})</div>
     </div>
   </div>
 
-  <div class="footer">Dicetak pada ${tanggalCetak2} — e-Rapot Madrasah</div>
+  <div class="footer">Dicetak pada ${tanggalCetak} — e-Rapot Madrasah</div>
 </div>
 <script>
   window.addEventListener('load', function() { setTimeout(function() { window.print(); }, 500); });
@@ -23272,7 +23673,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
             const p = (ac.peserta || []).find(x => x.siswaId === siswaId);
             if (!p) return;
 
-            document.getElementById('riwayat-siswa-nama').textContent = `${p.nama} — ${ac.nama} (${rpFormat(ac.biaya)})`;
+            document.getElementById('riwayat-siswa-nama').textContent = `${p.nama} — ${ac.nama} (${rpFormat(tagihanPeserta(ac, p))})`;
             const list = document.getElementById('riwayat-cicilan-list');
             if (!p.cicilan || p.cicilan.length === 0) {
                 list.innerHTML = '<p class="text-slate-500 text-xs italic text-center py-4">Belum ada riwayat pembayaran.</p>';
@@ -23309,7 +23710,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                     const jumlahDihapus = p.cicilan[idx]?.jumlah || 0;
                     p.cicilan.splice(idx, 1);
                     p.dibayar = Math.max(0, (p.dibayar || 0) - jumlahDihapus);
-                    p.status = p.dibayar >= ac.biaya ? 'lunas' : p.dibayar > 0 ? 'cicilan' : 'belum';
+                    hitungStatusBayar(ac, p);
                     saveDB();
                     lihatRiwayatCicilan(acaraId, siswaId);
                     if (_currentAcaraId) refreshDetailAcara();
