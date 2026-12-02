@@ -2330,6 +2330,8 @@
                             </div>
                             <div class="flex items-center gap-2">
                                 <button onclick="cetakRingkasanAcaraPDF()" class="bg-red-700 hover:bg-red-600 text-white font-bold text-[10px] px-3 py-2 rounded-lg transition flex items-center gap-1"><i class="fas fa-file-pdf"></i> Rekap PDF</button>
+                                <button onclick="cetakLaporanPanitiaPDF()" class="bg-teal-700 hover:bg-teal-600 text-white font-bold text-[10px] px-3 py-2 rounded-lg transition flex items-center gap-1"><i class="fas fa-users-cog"></i> Laporan Panitia</button>
+                                <button onclick="bukaSerahTerimaAcara()" class="bg-sky-700 hover:bg-sky-600 text-white font-bold text-[10px] px-3 py-2 rounded-lg transition flex items-center gap-1"><i class="fas fa-handshake"></i> Serah Terima Uang</button>
                                 <button onclick="closeModalDetailAcara()" class="text-slate-500 hover:text-red-400 transition ml-2"><i class="fas fa-times text-lg"></i></button>
                             </div>
                         </div>
@@ -2413,6 +2415,71 @@
                         </div>
                         <div class="p-4 text-right border-t border-slate-800">
                             <button onclick="closeModalDetailAcara()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs px-4 py-2.5 rounded-lg transition">Tutup</button>
+                        </div>
+                    </div>
+                </div>
+
+                                <!-- MODAL: Serah Terima Uang (Wali Kelas -> Panitia) -->
+                <div id="modal-serah-terima-acara" class="fixed inset-0 bg-slate-950/90 z-[250] hidden flex items-start justify-center p-4 overflow-y-auto" onclick="if(event.target===this)tutupSerahTerimaAcara()">
+                    <div class="bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-lg modal-enter shadow-2xl my-4">
+                        <div class="flex items-center justify-between p-5 border-b border-slate-800">
+                            <h3 class="text-sm font-black text-slate-100"><i class="fas fa-handshake text-teal-400 mr-2"></i>Serah Terima Uang ke Panitia</h3>
+                            <button onclick="tutupSerahTerimaAcara()" class="text-slate-500 hover:text-red-400 transition"><i class="fas fa-times"></i></button>
+                        </div>
+                        <div class="p-5 space-y-4">
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="bg-slate-800 rounded-lg p-2"><p class="text-[9px] text-slate-400 uppercase font-bold">Dana Terkumpul</p><p id="sta-diterima" class="text-sm font-black text-slate-100">Rp 0</p></div>
+                                <div class="bg-slate-800 rounded-lg p-2"><p class="text-[9px] text-slate-400 uppercase font-bold">Sudah Diserahkan</p><p id="sta-diserahkan" class="text-sm font-black text-emerald-400">Rp 0</p></div>
+                                <div class="bg-slate-800 rounded-lg p-2"><p class="text-[9px] text-slate-400 uppercase font-bold">Sisa di Wali Kelas</p><p id="sta-sisa" class="text-lg font-black text-amber-400">Rp 0</p></div>
+                            </div>
+                            <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700 space-y-3">
+                                <p class="text-[11px] font-black text-teal-300 uppercase tracking-wider">Catat Serah Terima Baru</p>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-400 mb-1">Tanggal</label>
+                                        <input id="sta-tanggal" type="date" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-100 outline-none focus:border-teal-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-400 mb-1">Metode</label>
+                                        <select id="sta-metode" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-100 outline-none focus:border-teal-500">
+                                            <option value="Tunai">💵 Tunai</option>
+                                            <option value="Transfer">🏦 Transfer Bank</option>
+                                            <option value="QRIS">📱 QRIS</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-400 mb-1">Jumlah Diserahkan (Rp) <span class="text-red-400">*</span></label>
+                                    <input id="sta-jumlah" type="number" min="1" placeholder="0" oninput="previewNominal(this,'sta-jumlah-preview')" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-100 outline-none focus:border-teal-500">
+                                    <p id="sta-jumlah-preview" class="text-[10px] text-emerald-400 font-bold mt-1 h-3"></p>
+                                    <button onclick="setSerahSemuaSisa()" class="mt-1 w-full bg-teal-900/30 text-teal-300 border border-teal-800/50 hover:bg-teal-700 hover:text-white text-[10px] font-bold py-1.5 rounded-lg transition">Serahkan Semua Sisa Dana</button>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-400 mb-1">Nama Penerima (Panitia) <span class="text-red-400">*</span></label>
+                                        <input id="sta-penerima" type="text" placeholder="Nama panitia" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-100 outline-none focus:border-teal-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-slate-400 mb-1">Jabatan</label>
+                                        <input id="sta-jabatan" type="text" placeholder="cth: Bendahara Panitia" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-100 outline-none focus:border-teal-500">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-400 mb-1">Catatan (opsional)</label>
+                                    <input id="sta-ket" type="text" placeholder="cth: Tahap 1 untuk pembayaran bus" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs text-slate-100 outline-none focus:border-teal-500">
+                                </div>
+                                <button onclick="simpanSerahTerimaAcara()" class="w-full bg-teal-600 hover:bg-teal-500 text-white font-black text-xs py-2.5 rounded-xl transition"><i class="fas fa-save mr-1"></i> Simpan Serah Terima</button>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <p class="text-[11px] font-black text-slate-300 uppercase tracking-wider">Riwayat Serah Terima</p>
+                                    <button onclick="cetakSerahTerimaAcaraPDF('semua')" class="bg-red-700 hover:bg-red-600 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg"><i class="fas fa-file-pdf mr-1"></i>Rekap PDF</button>
+                                </div>
+                                <div id="sta-riwayat" class="space-y-2 max-h-64 overflow-y-auto"></div>
+                            </div>
+                        </div>
+                        <div class="p-4 text-right border-t border-slate-800">
+                            <button onclick="tutupSerahTerimaAcara()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs px-4 py-2.5 rounded-lg transition">Tutup</button>
                         </div>
                     </div>
                 </div>
@@ -23664,6 +23731,536 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                 document.body.appendChild(a); a.click(); document.body.removeChild(a);
             }
             setTimeout(() => URL.revokeObjectURL(url2), 30000);
+        }
+
+        // ---- LAPORAN UNTUK PANITIA ACARA (PDF) ----
+        function cetakLaporanPanitiaPDF() {
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+            const pr = db.profil || {};
+            const E = acEsc;
+            const peserta = ac.peserta || [];
+            const berangkat = peserta.filter(p => p.partisipasi !== 'tidak_ikut');
+            const tidakIkut = peserta.filter(p => p.partisipasi === 'tidak_ikut');
+
+            const orangKel = berangkat.reduce((s, p) => s + ((p.partisipasi === 'keluarga' && p.keluarga) ? (p.keluarga.jumlah || 0) : 0), 0);
+            const nKel = berangkat.filter(p => p.partisipasi === 'keluarga' && p.keluarga).length;
+            const totalOrang = berangkat.length + orangKel;
+
+            const totalTagihan = peserta.reduce((s, p) => s + tagihanPeserta(ac, p), 0);
+            const diterima = peserta.reduce((s, p) => s + (p.dibayar || 0), 0);
+            const sisa = Math.max(0, totalTagihan - diterima);
+            const stRs = ringkasSerahTerima(ac);
+            const nLunas = berangkat.filter(p => p.status === 'lunas').length;
+            const nGratis = berangkat.filter(p => p.status === 'gratis').length;
+            const nKurang = berangkat.filter(p => p.status !== 'gratis' && sisaPeserta(ac, p) > 0).length;
+
+            // Rincian uang masuk per metode
+            const perMetode = {};
+            peserta.forEach(p => (p.cicilan || []).forEach(c => {
+                const m = c.metode || 'Lainnya';
+                perMetode[m] = (perMetode[m] || 0) + (c.jumlah || 0);
+            }));
+            const metodeRows = Object.keys(perMetode).map(m =>
+                `<div class="sum-row"><span>${E(m)}</span><strong>${rpFormat(perMetode[m])}</strong></div>`).join('');
+
+            const statusTxt = (p) => {
+                if (p.status === 'gratis') return ['b-gratis', 'GRATIS'];
+                if (p.status === 'lunas') return ['b-lunas', 'LUNAS'];
+                if (p.status === 'cicilan') return ['b-cicil', 'CICILAN'];
+                return ['b-belum', 'BELUM BAYAR'];
+            };
+            const dash = '<span style="color:#94a3b8;">—</span>';
+
+            const rowsBerangkat = berangkat.map((p, i) => {
+                const isKel = p.partisipasi === 'keluarga' && p.keluarga;
+                const orang = 1 + (isKel ? (p.keluarga.jumlah || 0) : 0);
+                const [bc, bt] = statusTxt(p);
+                const isGratis = p.status === 'gratis';
+                const s = sisaPeserta(ac, p);
+                return `<tr>
+                    <td class="ctr">${i + 1}</td>
+                    <td style="font-weight:700;">${E(p.nama)}</td>
+                    <td class="ctr" style="font-weight:700;">${orang}</td>
+                    <td style="font-size:9.5px;color:#475569;">${isKel ? E((p.keluarga.daftar || []).join(', ') || ('+' + p.keluarga.jumlah + ' anggota keluarga')) : '-'}</td>
+                    <td class="num">${isGratis ? dash : rpFormat(tagihanPeserta(ac, p))}</td>
+                    <td class="num" style="color:#059669;font-weight:700;">${isGratis ? dash : rpFormat(p.dibayar)}</td>
+                    <td class="num" style="font-weight:700;color:${s > 0 ? '#dc2626' : '#059669'};">${isGratis ? dash : rpFormat(s)}</td>
+                    <td class="ctr"><span class="${bc}">${bt}</span></td>
+                </tr>`;
+            }).join('');
+
+            const kurang = berangkat.filter(p => p.status !== 'gratis' && sisaPeserta(ac, p) > 0);
+            const secKurang = kurang.length === 0 ? '' : `
+  <div class="sec-title">⚠ Peserta yang Belum Lunas (${kurang.length} siswa)</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th class="ctr" style="width:30px;">No</th><th>Nama Siswa</th><th class="num">Tagihan</th><th class="num">Dibayar</th><th class="num">Kekurangan</th></tr></thead>
+    <tbody>${kurang.map((p, i) => `<tr><td class="ctr">${i + 1}</td><td style="font-weight:700;">${E(p.nama)}</td>
+      <td class="num">${rpFormat(tagihanPeserta(ac, p))}</td><td class="num">${rpFormat(p.dibayar)}</td>
+      <td class="num" style="color:#dc2626;font-weight:700;">${rpFormat(sisaPeserta(ac, p))}</td></tr>`).join('')}
+    <tr style="background:#fef2f2;font-weight:800;"><td colspan="4" class="num">Total Kekurangan</td><td class="num" style="color:#dc2626;">${rpFormat(kurang.reduce((s, p) => s + sisaPeserta(ac, p), 0))}</td></tr>
+    </tbody></table></div>`;
+
+            const secTI = tidakIkut.length === 0 ? '' : `
+  <div class="sec-title">🚫 Siswa yang Tidak Ikut (${tidakIkut.length} siswa)</div>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th class="ctr" style="width:30px;">No</th><th>Nama Siswa</th><th>Alasan</th><th class="num">Dibayar</th><th>Keterangan</th></tr></thead>
+    <tbody>${tidakIkut.map((p, i) => {
+        const t = tagihanPeserta(ac, p), d = p.dibayar || 0;
+        const ket = t <= 0 && d <= 0 ? 'Tidak ditagih' : d <= 0 ? 'Tidak membayar' : d >= t ? 'Lunas' : `Bayar sebagian (sisa ${rpFormat(t - d)})`;
+        return `<tr><td class="ctr">${i + 1}</td><td style="font-weight:700;">${E(p.nama)}</td><td>${E(p.alasanTidakIkut || '-')}</td>
+        <td class="num">${rpFormat(d)}</td><td>${ket}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+
+            const tanggalCetak = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            const ttdWali = pr.ttdWali
+                ? `<img src="${pr.ttdWali}" class="ttd-img" /><div class="ttd-line-sign"></div>`
+                : `<div class="ttd-line"></div>`;
+
+            const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laporan Panitia — ${E(ac.nama)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; background: #f1f5f9; padding: 24px 16px; color: #1e293b; }
+  .wrap { max-width: 820px; margin: 0 auto; background: #fff; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.10); overflow: hidden; }
+  .hdr { background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); padding: 20px 24px; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .hdr-sekolah { font-size: 15px; font-weight: 900; color: #fff; text-transform: uppercase; letter-spacing: 0.04em; }
+  .hdr-alamat { font-size: 9.5px; color: rgba(255,255,255,0.75); margin-top: 3px; }
+  .hdr-badge { display: inline-block; margin-top: 10px; background: rgba(255,255,255,0.18); color: #fff; font-size: 10px; font-weight: 800; padding: 4px 18px; border-radius: 999px; letter-spacing: 0.06em; border: 1px solid rgba(255,255,255,0.3); }
+  .intro { padding: 14px 24px 4px; font-size: 11px; color: #475569; line-height: 1.6; }
+  .meta { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; margin-top: 10px; }
+  .meta-item { padding: 9px 16px; border-right: 1px solid #f1f5f9; border-bottom: 1px solid #f1f5f9; }
+  .meta-label { font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
+  .meta-val { font-size: 11px; font-weight: 700; color: #1e293b; }
+  .big-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 20px 6px; }
+  .big { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 10px; padding: 10px; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .big .n { font-size: 20px; font-weight: 900; color: #0f766e; }
+  .big .l { font-size: 9px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+  .sec-title { font-size: 11px; font-weight: 800; color: #0f766e; margin: 14px 20px 0; text-transform: uppercase; letter-spacing: 0.04em; }
+  .tbl-wrap { padding: 8px 20px 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: #f8fafc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  th { padding: 7px 8px; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid #e2e8f0; text-align: left; }
+  td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; font-size: 11px; }
+  tr { page-break-inside: avoid; }
+  .num { text-align: right !important; }
+  .ctr { text-align: center !important; }
+  .b-lunas { display:inline-block; background:#dcfce7; color:#166534; font-size:9px; font-weight:800; padding:2px 8px; border-radius:999px; }
+  .b-cicil { display:inline-block; background:#fef3c7; color:#92400e; font-size:9px; font-weight:800; padding:2px 8px; border-radius:999px; }
+  .b-belum { display:inline-block; background:#fee2e2; color:#991b1b; font-size:9px; font-weight:800; padding:2px 8px; border-radius:999px; }
+  .b-gratis { display:inline-block; background:#dbeafe; color:#1d4ed8; font-size:9px; font-weight:800; padding:2px 8px; border-radius:999px; }
+  .sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 20px 8px; }
+  .sum-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; page-break-inside: avoid; }
+  .sum-box h4 { font-size: 9.5px; font-weight: 800; color: #0f766e; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .sum-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 5px; color: #64748b; }
+  .sum-row strong { color: #1e293b; }
+  .sum-row.green strong { color: #059669; }
+  .sum-row.red strong { color: #dc2626; }
+  .note { margin: 10px 20px 0; font-size: 10px; color: #64748b; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 12px; line-height: 1.6; }
+  .ttd-section { display: flex; justify-content: space-between; padding: 22px 50px 24px; margin-top: 10px; border-top: 1px solid #f1f5f9; page-break-inside: avoid; }
+  .ttd-col { text-align: center; min-width: 150px; }
+  .ttd-label { font-size: 9.5px; color: #64748b; margin-bottom: 8px; line-height: 1.5; }
+  .ttd-img { max-width: 110px; max-height: 56px; object-fit: contain; display: block; margin: 0 auto 4px; }
+  .ttd-line { width: 130px; border-bottom: 1px solid #94a3b8; margin: 40px auto 5px; }
+  .ttd-line-sign { width: 130px; border-bottom: 1px solid #94a3b8; margin: 5px auto; }
+  .ttd-nama { font-size: 9.5px; color: #475569; font-weight: 700; }
+  .footer { text-align: center; font-size: 8.5px; color: #94a3b8; padding: 10px 20px 16px; border-top: 1px solid #f1f5f9; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .wrap { box-shadow: none; border-radius: 0; max-width: 100%; }
+    @page { margin: 8mm; size: A4 portrait; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div class="hdr-sekolah">${E(pr.sekolah || 'Nama Sekolah')}</div>
+    ${pr.alamat ? `<div class="hdr-alamat">${E(pr.alamat)}</div>` : ''}
+    <div class="hdr-badge">LAPORAN KEPADA PANITIA ACARA</div>
+  </div>
+  <div class="intro">Berikut kami laporkan data peserta dan pembayaran acara <b>${E(ac.nama)}</b> untuk kelas ${E(pr.kelas || '-')} sebagai bahan pendataan dan penyerahan dana kepada panitia.</div>
+  <div class="meta">
+    <div class="meta-item"><div class="meta-label">Nama Acara</div><div class="meta-val">${E(ac.nama)}</div></div>
+    <div class="meta-item"><div class="meta-label">Kategori</div><div class="meta-val">${E(ac.kategori || '-')}</div></div>
+    <div class="meta-item"><div class="meta-label">Tanggal Acara</div><div class="meta-val">${ac.tanggal ? formatTanggalIndo(ac.tanggal) : '-'}</div></div>
+    <div class="meta-item"><div class="meta-label">Biaya / Siswa</div><div class="meta-val">${rpFormat(ac.biaya)}</div></div>
+    <div class="meta-item"><div class="meta-label">Wali Kelas</div><div class="meta-val">${E(pr.wali || pr.nama || '-')}</div></div>
+    <div class="meta-item"><div class="meta-label">Kelas</div><div class="meta-val">${E(pr.kelas || '-')}</div></div>
+  </div>
+
+  <div class="big-grid">
+    <div class="big"><div class="n">${berangkat.length}</div><div class="l">Siswa Ikut</div></div>
+    <div class="big"><div class="n">${orangKel}</div><div class="l">Keluarga / Ortu Ikut</div></div>
+    <div class="big"><div class="n">${totalOrang}</div><div class="l">Total Orang Berangkat</div></div>
+    <div class="big"><div class="n">${tidakIkut.length}</div><div class="l">Siswa Tidak Ikut</div></div>
+  </div>
+
+  <div class="sec-title">Daftar Peserta yang Berangkat (${berangkat.length} siswa • ${totalOrang} orang)</div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th class="ctr" style="width:30px;">No</th><th>Nama Siswa</th><th class="ctr">Jml Orang</th><th>Keluarga yang Ikut</th>
+        <th class="num">Tagihan</th><th class="num">Dibayar</th><th class="num">Sisa</th><th class="ctr">Status</th>
+      </tr></thead>
+      <tbody>${rowsBerangkat || '<tr><td colspan="8" class="ctr" style="color:#94a3b8;">Belum ada peserta</td></tr>'}</tbody>
+    </table>
+  </div>
+
+  <div class="sum-grid">
+    <div class="sum-box">
+      <h4>Rekap Keuangan</h4>
+      <div class="sum-row"><span>Total Tagihan</span><strong>${rpFormat(totalTagihan)}</strong></div>
+      <div class="sum-row green"><span>Dana Diterima (siap diserahkan)</span><strong>${rpFormat(diterima)}</strong></div>
+      <div class="sum-row red"><span>Belum Dibayar</span><strong>${rpFormat(sisa)}</strong></div>
+      <div style="border-top:1px dashed #cbd5e1;margin:8px 0 6px;"></div>
+      <div class="sum-row"><span>Sudah diserahkan ke panitia</span><strong>${rpFormat(stRs.diserahkan)}</strong></div>
+      <div class="sum-row"><span>Sisa dana di wali kelas</span><strong>${rpFormat(stRs.sisa)}</strong></div>
+      ${metodeRows ? `<div style="border-top:1px dashed #cbd5e1;margin:8px 0 6px;"></div><div style="font-size:9px;color:#94a3b8;font-weight:700;margin-bottom:4px;">RINCIAN PER METODE</div>${metodeRows}` : ''}
+    </div>
+    <div class="sum-box">
+      <h4>Status Pembayaran Peserta Berangkat</h4>
+      <div class="sum-row"><span>Lunas</span><strong>${nLunas} siswa</strong></div>
+      <div class="sum-row"><span>Belum lunas</span><strong>${nKurang} siswa</strong></div>
+      <div class="sum-row"><span>🎁 Gratis / bebas bayar</span><strong>${nGratis} siswa</strong></div>
+      <div class="sum-row"><span>Ikut bersama keluarga</span><strong>${nKel} siswa</strong></div>
+    </div>
+  </div>
+  ${secKurang}
+  ${secTI}
+  ${tidakIkut.some(p => (p.dibayar || 0) > 0) ? `<div class="note"><b>Catatan:</b> Sebagian siswa yang tidak ikut telah membayar sebagian/seluruh biaya yang ditanggung. Dana tersebut sudah termasuk dalam "Dana Diterima".</div>` : ''}
+
+  <div class="ttd-section">
+    <div class="ttd-col">
+      <div class="ttd-label">Penerima,<br>Panitia Acara</div>
+      <div class="ttd-line"></div>
+      <div class="ttd-nama">(.............................)</div>
+    </div>
+    <div class="ttd-col">
+      <div class="ttd-label">Menyerahkan,<br>Wali Kelas</div>
+      ${ttdWali}
+      <div class="ttd-nama">(${E(pr.wali || pr.nama || '.....................')})</div>
+    </div>
+  </div>
+  <div class="footer">Dicetak pada ${tanggalCetak} — e-Rapot Madrasah</div>
+</div>
+<script>
+  window.addEventListener('load', function() { setTimeout(function() { window.print(); }, 500); });
+<\/script>
+</body>
+</html>`;
+
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const win = window.open(url, '_blank');
+            if (!win) {
+                const a = document.createElement('a');
+                a.href = url; a.target = '_blank'; a.rel = 'noopener';
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            }
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }
+
+        // ============================================================
+        // SERAH TERIMA UANG: WALI KELAS -> PANITIA ACARA
+        // ============================================================
+        function terbilangId(n) {
+            n = Math.floor(Math.abs(n || 0));
+            const s = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+            const t = (x) => {
+                if (x < 12) return s[x];
+                if (x < 20) return t(x - 10) + ' belas';
+                if (x < 100) return t(Math.floor(x / 10)) + ' puluh' + (x % 10 ? ' ' + t(x % 10) : '');
+                if (x < 200) return 'seratus' + (x % 100 ? ' ' + t(x % 100) : '');
+                if (x < 1000) return t(Math.floor(x / 100)) + ' ratus' + (x % 100 ? ' ' + t(x % 100) : '');
+                if (x < 2000) return 'seribu' + (x % 1000 ? ' ' + t(x % 1000) : '');
+                if (x < 1e6) return t(Math.floor(x / 1000)) + ' ribu' + (x % 1000 ? ' ' + t(x % 1000) : '');
+                if (x < 1e9) return t(Math.floor(x / 1e6)) + ' juta' + (x % 1e6 ? ' ' + t(x % 1e6) : '');
+                return t(Math.floor(x / 1e9)) + ' miliar' + (x % 1e9 ? ' ' + t(x % 1e9) : '');
+            };
+            return n === 0 ? 'nol' : t(n);
+        }
+
+        function ringkasSerahTerima(ac) {
+            const diterima = (ac.peserta || []).reduce((s, p) => s + (p.dibayar || 0), 0);
+            const diserahkan = (ac.serahTerima || []).reduce((s, x) => s + (x.jumlah || 0), 0);
+            return { diterima, diserahkan, sisa: diterima - diserahkan };
+        }
+
+        function bukaSerahTerimaAcara() {
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+            document.getElementById('sta-tanggal').value = getTodayLocalStr();
+            document.getElementById('sta-jumlah').value = '';
+            document.getElementById('sta-jumlah-preview').textContent = '';
+            document.getElementById('sta-penerima').value = ac.panitiaNama || '';
+            document.getElementById('sta-jabatan').value = ac.panitiaJabatan || 'Ketua Panitia';
+            document.getElementById('sta-metode').value = 'Tunai';
+            document.getElementById('sta-ket').value = '';
+            renderSerahTerimaAcara();
+            document.getElementById('modal-serah-terima-acara').classList.remove('hidden');
+        }
+
+        function tutupSerahTerimaAcara() {
+            document.getElementById('modal-serah-terima-acara').classList.add('hidden');
+        }
+
+        function renderSerahTerimaAcara() {
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+            const r = ringkasSerahTerima(ac);
+            document.getElementById('sta-diterima').textContent = rpFormat(r.diterima);
+            document.getElementById('sta-diserahkan').textContent = rpFormat(r.diserahkan);
+            const sisaEl = document.getElementById('sta-sisa');
+            sisaEl.textContent = rpFormat(r.sisa);
+            sisaEl.className = 'text-lg font-black ' + (r.sisa > 0 ? 'text-amber-400' : 'text-emerald-400');
+            const list = ac.serahTerima || [];
+            const box = document.getElementById('sta-riwayat');
+            if (list.length === 0) {
+                box.innerHTML = '<p class="text-center text-slate-500 text-xs italic py-4">Belum ada serah terima uang.</p>';
+                return;
+            }
+            box.innerHTML = list.map((x, i) => `
+                <div class="bg-slate-800 rounded-lg p-3 border border-slate-700 flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-black text-slate-200">Serah Terima ke-${i + 1} • ${formatTanggalIndo(x.tgl)}</p>
+                        <p class="text-[10px] text-slate-400">Kepada: ${acEsc(x.penerima)}${x.jabatan ? ' (' + acEsc(x.jabatan) + ')' : ''} • ${acEsc(x.metode || 'Tunai')}</p>
+                        ${x.ket ? `<p class="text-[10px] text-slate-500 italic">${acEsc(x.ket)}</p>` : ''}
+                        <p class="text-[9px] text-slate-600 mt-0.5">No: ${acEsc(x.no || '-')}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p class="text-sm font-black text-emerald-400">${rpFormat(x.jumlah)}</p>
+                        <div class="flex gap-1 justify-end mt-1">
+                            <button onclick="cetakSerahTerimaAcaraPDF('${x.id}')" class="bg-red-700 hover:bg-red-600 text-white text-[9px] font-bold px-2 py-1 rounded-lg">🧾 Cetak</button>
+                            <button onclick="hapusSerahTerimaAcara('${x.id}')" class="text-[9px] text-red-400 hover:text-red-300 px-1"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+
+        function setSerahSemuaSisa() {
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+            const r = ringkasSerahTerima(ac);
+            const el = document.getElementById('sta-jumlah');
+            el.value = Math.max(0, r.sisa);
+            el.dispatchEvent(new Event('input'));
+        }
+
+        function simpanSerahTerimaAcara() {
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+            const jumlah = parseFloat(document.getElementById('sta-jumlah').value) || 0;
+            const penerima = document.getElementById('sta-penerima').value.trim();
+            const warn = (t) => Swal.fire({ icon: 'warning', title: t, background: '#1e293b', color: '#f8fafc' });
+            if (jumlah <= 0) { warn('Masukkan jumlah uang yang diserahkan!'); return; }
+            if (!penerima) { warn('Nama penerima (panitia) wajib diisi!'); return; }
+            const r = ringkasSerahTerima(ac);
+            if (jumlah > r.sisa) {
+                Swal.fire({ icon: 'warning', title: 'Melebihi dana yang ada',
+                    html: `Dana yang masih dipegang wali kelas hanya <b>${rpFormat(Math.max(0, r.sisa))}</b>.`,
+                    background: '#1e293b', color: '#f8fafc' });
+                return;
+            }
+            const jabatan = document.getElementById('sta-jabatan').value.trim();
+            ac.panitiaNama = penerima;
+            ac.panitiaJabatan = jabatan;
+            ac.serahTerima = ac.serahTerima || [];
+            const entri = {
+                id: 'st_' + Date.now(),
+                no: 'STU-' + Date.now().toString(36).toUpperCase(),
+                tgl: document.getElementById('sta-tanggal').value || getTodayLocalStr(),
+                jumlah,
+                penerima,
+                jabatan,
+                metode: document.getElementById('sta-metode').value,
+                ket: document.getElementById('sta-ket').value.trim()
+            };
+            ac.serahTerima.push(entri);
+            saveDB();
+            document.getElementById('sta-jumlah').value = '';
+            document.getElementById('sta-jumlah-preview').textContent = '';
+            document.getElementById('sta-ket').value = '';
+            renderSerahTerimaAcara();
+            Swal.fire({ icon: 'success', title: 'Serah terima tercatat', text: 'Klik 🧾 Cetak untuk berita acara.', timer: 1800, showConfirmButton: false, background: '#1e293b', color: '#f8fafc' });
+        }
+
+        function hapusSerahTerimaAcara(id) {
+            Swal.fire({ title: 'Hapus catatan serah terima?', icon: 'warning', showCancelButton: true,
+                confirmButtonText: 'Hapus', cancelButtonText: 'Batal', confirmButtonColor: '#dc2626',
+                background: '#1e293b', color: '#f8fafc' }).then(r => {
+                if (!r.isConfirmed) return;
+                const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+                if (!ac) return;
+                ac.serahTerima = (ac.serahTerima || []).filter(x => x.id !== id);
+                saveDB();
+                renderSerahTerimaAcara();
+            });
+        }
+
+        // id = id serah terima tertentu (berita acara), atau 'semua' (rekap seluruh serah terima)
+        function cetakSerahTerimaAcaraPDF(id) {
+            const ac = (db.acaraList || []).find(a => a.id === _currentAcaraId);
+            if (!ac) return;
+            const list = ac.serahTerima || [];
+            if (list.length === 0) { Swal.fire({ icon: 'info', title: 'Belum ada serah terima', background: '#1e293b', color: '#f8fafc' }); return; }
+            const pr = db.profil || {};
+            const E = acEsc;
+            const rs = ringkasSerahTerima(ac);
+            const wali = pr.wali || pr.nama || '.....................';
+            const tanggalCetak = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            const hariTgl = (t) => new Date(t + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            const berangkat = (ac.peserta || []).filter(p => p.partisipasi !== 'tidak_ikut');
+            const orangKel = berangkat.reduce((s, p) => s + ((p.partisipasi === 'keluarga' && p.keluarga) ? (p.keluarga.jumlah || 0) : 0), 0);
+            const ttdWali = pr.ttdWali
+                ? `<img src="${pr.ttdWali}" class="ttd-img" /><div class="ttd-line-sign"></div>`
+                : `<div class="ttd-line"></div>`;
+
+            let body = '';
+            let judul = '';
+            if (id === 'semua') {
+                judul = 'REKAP SERAH TERIMA UANG';
+                body = `
+  <p class="para">Rekap penyerahan uang pembayaran acara <b>${E(ac.nama)}</b> dari Wali Kelas ${E(pr.kelas || '')} kepada Panitia Acara.</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th class="ctr" style="width:30px;">No</th><th>Tanggal</th><th>Diserahkan Kepada</th><th>Metode</th><th>Keterangan</th><th>No. Bukti</th><th class="num">Jumlah</th></tr></thead>
+    <tbody>${list.map((x, i) => `<tr><td class="ctr">${i + 1}</td><td>${formatTanggalIndo(x.tgl)}</td>
+      <td style="font-weight:700;">${E(x.penerima)}${x.jabatan ? `<div style="font-size:9px;color:#64748b;font-weight:400;">${E(x.jabatan)}</div>` : ''}</td>
+      <td>${E(x.metode || 'Tunai')}</td><td>${E(x.ket || '')}</td><td style="font-size:9px;color:#64748b;">${E(x.no || '-')}</td>
+      <td class="num" style="font-weight:700;">${rpFormat(x.jumlah)}</td></tr>`).join('')}
+    <tr style="background:#f0fdf4;font-weight:800;"><td colspan="6" class="num">Total Diserahkan</td><td class="num" style="color:#059669;">${rpFormat(rs.diserahkan)}</td></tr>
+    </tbody></table></div>
+  <div class="box">
+    <div class="row"><span>Total dana terkumpul dari siswa</span><strong>${rpFormat(rs.diterima)}</strong></div>
+    <div class="row"><span>Total sudah diserahkan ke panitia</span><strong style="color:#059669;">${rpFormat(rs.diserahkan)}</strong></div>
+    <div class="row"><span>Sisa dana di wali kelas</span><strong style="color:${rs.sisa > 0 ? '#d97706' : '#059669'};">${rpFormat(rs.sisa)}</strong></div>
+  </div>`;
+            } else {
+                const idx = list.findIndex(x => x.id === id);
+                if (idx < 0) return;
+                const x = list[idx];
+                const kumulatif = list.slice(0, idx + 1).reduce((s, y) => s + (y.jumlah || 0), 0);
+                judul = 'BERITA ACARA SERAH TERIMA UANG';
+                body = `
+  <p class="para">Pada hari <b>${hariTgl(x.tgl)}</b>, kami yang bertanda tangan di bawah ini:</p>
+  <table class="pihak">
+    <tr><td colspan="3" style="font-weight:800;color:#0f766e;padding-top:6px;">PIHAK PERTAMA (Yang Menyerahkan)</td></tr>
+    <tr><td style="width:90px;">Nama</td><td style="width:10px;">:</td><td><b>${E(wali)}</b></td></tr>
+    <tr><td>Jabatan</td><td>:</td><td>Wali Kelas ${E(pr.kelas || '')} ${E(pr.sekolah || '')}</td></tr>
+    <tr><td colspan="3" style="font-weight:800;color:#0f766e;padding-top:10px;">PIHAK KEDUA (Yang Menerima)</td></tr>
+    <tr><td>Nama</td><td>:</td><td><b>${E(x.penerima)}</b></td></tr>
+    <tr><td>Jabatan</td><td>:</td><td>${E(x.jabatan || 'Panitia Acara')}</td></tr>
+  </table>
+  <p class="para">Pihak Pertama telah menyerahkan uang kepada Pihak Kedua sebesar <b>${rpFormat(x.jumlah)}</b> (<i>${E(terbilangId(x.jumlah))} rupiah</i>) melalui <b>${E(x.metode || 'Tunai')}</b>, berupa dana pembayaran acara <b>${E(ac.nama)}</b> yang dihimpun dari siswa kelas ${E(pr.kelas || '-')}. Pihak Kedua menyatakan telah menerima uang tersebut dengan baik dan lengkap.</p>
+  <div class="box">
+    <div class="row"><span>Total dana terkumpul dari siswa</span><strong>${rpFormat(rs.diterima)}</strong></div>
+    <div class="row"><span>Diserahkan pada serah terima ini</span><strong style="color:#059669;">${rpFormat(x.jumlah)}</strong></div>
+    <div class="row"><span>Total diserahkan sampai dengan serah terima ini</span><strong>${rpFormat(kumulatif)}</strong></div>
+    <div class="row"><span>Sisa dana di wali kelas</span><strong style="color:${(rs.diterima - kumulatif) > 0 ? '#d97706' : '#059669'};">${rpFormat(rs.diterima - kumulatif)}</strong></div>
+  </div>
+  <div class="box" style="background:#f8fafc;">
+    <div class="row"><span>Peserta berangkat</span><strong>${berangkat.length} siswa${orangKel > 0 ? ` + ${orangKel} keluarga = ${berangkat.length + orangKel} orang` : ''}</strong></div>
+    <div class="row"><span>Biaya per siswa</span><strong>${rpFormat(ac.biaya)}</strong></div>
+    <div class="row"><span>Tanggal acara</span><strong>${ac.tanggal ? formatTanggalIndo(ac.tanggal) : '-'}</strong></div>
+  </div>
+  ${x.ket ? `<p class="para"><b>Catatan:</b> ${E(x.ket)}</p>` : ''}
+  <p class="para">Demikian berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>`;
+            }
+
+            const nomorLine = id === 'semua' ? '' : `<div style="text-align:right;font-size:10px;color:#64748b;margin:0 24px;">No. ${E(list.find(y => y.id === id)?.no || '')}</div>`;
+            const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${judul} — ${E(ac.nama)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; background: #f1f5f9; padding: 24px 16px; color: #1e293b; }
+  .wrap { max-width: 760px; margin: 0 auto; background: #fff; border-radius: 14px; box-shadow: 0 6px 24px rgba(0,0,0,0.10); overflow: hidden; }
+  .hdr { background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); padding: 20px 24px; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .hdr-sekolah { font-size: 15px; font-weight: 900; color: #fff; text-transform: uppercase; letter-spacing: 0.04em; }
+  .hdr-alamat { font-size: 9.5px; color: rgba(255,255,255,0.75); margin-top: 3px; }
+  .hdr-badge { display: inline-block; margin-top: 10px; background: rgba(255,255,255,0.18); color: #fff; font-size: 10px; font-weight: 800; padding: 4px 18px; border-radius: 999px; letter-spacing: 0.06em; border: 1px solid rgba(255,255,255,0.3); }
+  .para { margin: 12px 24px; font-size: 11.5px; line-height: 1.75; text-align: justify; }
+  .pihak { margin: 4px 24px 4px 34px; font-size: 11.5px; border-collapse: collapse; }
+  .pihak td { padding: 2px 0; vertical-align: top; }
+  .box { margin: 10px 24px; border: 1px solid #e2e8f0; background: #f0fdfa; border-radius: 10px; padding: 10px 14px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .row { display: flex; justify-content: space-between; font-size: 11px; margin: 4px 0; color: #475569; gap: 12px; }
+  .row strong { color: #1e293b; text-align: right; }
+  .tbl-wrap { padding: 8px 24px 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 7px 8px; font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid #e2e8f0; text-align: left; background: #f8fafc; }
+  td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; font-size: 11px; }
+  tr { page-break-inside: avoid; }
+  .num { text-align: right !important; } .ctr { text-align: center !important; }
+  .ttd-section { display: flex; justify-content: space-between; padding: 20px 40px 8px; page-break-inside: avoid; }
+  .ttd-col { text-align: center; min-width: 170px; }
+  .ttd-label { font-size: 10px; color: #475569; margin-bottom: 8px; line-height: 1.5; }
+  .ttd-img { max-width: 110px; max-height: 56px; object-fit: contain; display: block; margin: 0 auto 4px; }
+  .ttd-line { width: 140px; border-bottom: 1px solid #94a3b8; margin: 44px auto 5px; }
+  .ttd-line-sign { width: 140px; border-bottom: 1px solid #94a3b8; margin: 5px auto; }
+  .ttd-nama { font-size: 10px; color: #334155; font-weight: 700; }
+  .ttd-center { text-align: center; padding: 8px 0 22px; page-break-inside: avoid; }
+  .footer { text-align: center; font-size: 8.5px; color: #94a3b8; padding: 10px 20px 16px; border-top: 1px solid #f1f5f9; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .wrap { box-shadow: none; border-radius: 0; max-width: 100%; }
+    @page { margin: 8mm; size: A4 portrait; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div class="hdr-sekolah">${E(pr.sekolah || 'Nama Sekolah')}</div>
+    ${pr.alamat ? `<div class="hdr-alamat">${E(pr.alamat)}</div>` : ''}
+    <div class="hdr-badge">${judul}</div>
+  </div>
+  ${nomorLine}
+  ${body}
+  <div class="ttd-section">
+    <div class="ttd-col">
+      <div class="ttd-label">Pihak Kedua,<br>${id === 'semua' ? 'Panitia Acara' : 'Yang Menerima'}</div>
+      <div class="ttd-line"></div>
+      <div class="ttd-nama">(${E(id === 'semua' ? (ac.panitiaNama || '.....................') : (list.find(y => y.id === id)?.penerima || '.....................'))})</div>
+    </div>
+    <div class="ttd-col">
+      <div class="ttd-label">Pihak Pertama,<br>${id === 'semua' ? 'Wali Kelas' : 'Yang Menyerahkan'}</div>
+      ${ttdWali}
+      <div class="ttd-nama">(${E(wali)})</div>
+    </div>
+  </div>
+  <div class="ttd-center">
+    <div class="ttd-label">Mengetahui,<br>Kepala Sekolah</div>
+    <div class="ttd-line"></div>
+    <div class="ttd-nama">(.............................)</div>
+  </div>
+  <div class="footer">Dicetak pada ${tanggalCetak} — e-Rapot Madrasah</div>
+</div>
+<script>
+  window.addEventListener('load', function() { setTimeout(function() { window.print(); }, 500); });
+<\/script>
+</body>
+</html>`;
+
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const win = window.open(url, '_blank');
+            if (!win) {
+                const a = document.createElement('a');
+                a.href = url; a.target = '_blank'; a.rel = 'noopener';
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            }
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
         }
 
         // ---- RIWAYAT CICILAN ----
