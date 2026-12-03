@@ -22189,9 +22189,48 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
         function tagihanPeserta(ac, p) {
             if (!p || p.status === 'gratis') return 0;
             if (p.partisipasi === 'tidak_ikut') return Math.max(0, parseFloat(p.tagihanKhusus) || 0);
-            let t = ac.biaya || 0;
+            let t = biayaDasarPeserta(ac, p);
             if (p.partisipasi === 'keluarga' && p.keluarga) t += (p.keluarga.jumlah || 0) * (p.keluarga.biaya || 0);
             return t;
+        }
+
+        // Biaya dasar siswa: pakai nominal khusus per siswa (p.nominalKhusus) bila diisi, jika tidak pakai biaya acara
+        function biayaDasarPeserta(ac, p) {
+            if (p && p.nominalKhusus != null && p.nominalKhusus !== '' && !isNaN(parseFloat(p.nominalKhusus))) {
+                return Math.max(0, parseFloat(p.nominalKhusus));
+            }
+            return ac.biaya || 0;
+        }
+
+        // Dialog atur nominal acara khusus untuk satu siswa
+        function aturNominalSiswa(acaraId, siswaId) {
+            const ac = (db.acaraList || []).find(a => a.id === acaraId);
+            if (!ac) return;
+            const p = (ac.peserta || []).find(x => x.siswaId === siswaId);
+            if (!p) return;
+            const adaKhusus = p.nominalKhusus != null && p.nominalKhusus !== '';
+            const inp = 'width:100%;background:#0f172a;color:#f1f5f9;border:1px solid #334155;border-radius:8px;padding:8px;font-size:12px;box-sizing:border-box;';
+            Swal.fire(Object.assign(_acSwalBase(), {
+                title: '💲 Nominal Acara Siswa',
+                html: `<div style="text-align:left">
+                    <p style="font-size:11px;color:#94a3b8;margin:0 0 10px">Siswa: <b style="color:#f1f5f9">${acEsc(p.nama)}</b> • Biaya standar acara ${rpFormat(ac.biaya)}</p>
+                    ${(p.dibayar || 0) > 0 ? `<p style="font-size:10px;color:#fbbf24;margin:0 0 8px">⚠ Sudah membayar ${rpFormat(p.dibayar)} — tetap tercatat, status dihitung ulang.</p>` : ''}
+                    <label style="font-size:11px;color:#94a3b8">Nominal untuk siswa ini (Rp)</label>
+                    <input id="swal-nom-khusus" type="number" min="0" value="${adaKhusus ? p.nominalKhusus : ac.biaya}" style="${inp}">
+                    <p style="font-size:10px;color:#64748b;margin:6px 0 0">Kosongkan lalu simpan untuk kembali ke biaya standar acara. Biaya keluarga (bila ada) tetap ditambahkan.</p>
+                </div>`,
+                showCancelButton: true,
+                confirmButtonText: 'Simpan',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#ea580c',
+                preConfirm: () => document.getElementById('swal-nom-khusus').value.trim()
+            })).then(r => {
+                if (!r.isConfirmed) return;
+                if (r.value === '' || parseFloat(r.value) === (ac.biaya || 0)) delete p.nominalKhusus;
+                else p.nominalKhusus = Math.max(0, parseFloat(r.value) || 0);
+                hitungStatusBayar(ac, p);
+                _selesaiAtur(ac, p, 'Nominal siswa disimpan');
+            });
         }
 
         function sisaPeserta(ac, p) {
@@ -22313,7 +22352,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                         const j = parseInt(document.getElementById('swal-kel-jml').value) || 0;
                         const b = parseFloat(document.getElementById('swal-kel-biaya').value) || 0;
                         document.getElementById('swal-kel-total').textContent =
-                            `Total tagihan: ${rpFormat((ac.biaya || 0) + j * b)} (siswa ${rpFormat(ac.biaya)} + keluarga ${rpFormat(j * b)})`;
+                            `Total tagihan: ${rpFormat(biayaDasarPeserta(ac, p) + j * b)} (siswa ${rpFormat(biayaDasarPeserta(ac, p))} + keluarga ${rpFormat(j * b)})`;
                     };
                     ['swal-kel-jml', 'swal-kel-biaya'].forEach(id => document.getElementById(id).addEventListener('input', upd));
                     upd();
@@ -22554,6 +22593,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                     : isTI
                     ? `<div class="text-[9px] text-slate-400 mt-0.5">🚫 Tidak ikut${p.alasanTidakIkut ? ' — ' + acEsc(p.alasanTidakIkut) : ''}</div>`
                     : '';
+                const tagNominal = (!isGratis && !isTI && p.nominalKhusus != null && p.nominalKhusus !== '') ? `<div class="text-[9px] text-orange-300 mt-0.5">💲 Nominal khusus ${rpFormat(p.nominalKhusus)} (standar ${rpFormat(ac.biaya)})</div>` : '';
                 const ketGratis = p.keterangan_gratis ? `<div class="text-[9px] text-blue-400 italic">(${acEsc(p.keterangan_gratis)})</div>` : '';
 
                 const tagihanCell = isGratis ? '<span class="text-blue-400 font-black">GRATIS</span>'
@@ -22567,7 +22607,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                 const btn = 'text-[9px] font-bold px-2 py-1.5 rounded-lg transition whitespace-nowrap';
                 return `<tr class="${p.status === 'lunas' || isGratis || tanpaTagihan ? 'opacity-70' : ''}">
                     <td class="p-3 text-slate-500">${i + 1}</td>
-                    <td class="p-3 font-bold text-slate-200">${acEsc(p.nama)}${tagPart}${ketGratis}</td>
+                    <td class="p-3 font-bold text-slate-200">${acEsc(p.nama)}${tagPart}${tagNominal}${ketGratis}</td>
                     <td class="p-3 text-right font-bold text-slate-300">${tagihanCell}</td>
                     <td class="p-3 text-right font-bold text-emerald-400">${dibayarCell}</td>
                     <td class="p-3 text-right">${sisaCell}</td>
@@ -22576,6 +22616,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
                     <td class="p-3 text-center">
                         <div class="flex gap-1 justify-center flex-wrap">
                             <button onclick="aturPartisipasi('${ac.id}','${p.siswaId}')" class="bg-violet-800/50 hover:bg-violet-700 text-violet-200 hover:text-white ${btn}" title="Atur keikutsertaan: ikut / bersama keluarga / tidak ikut / gratis">⚙ Atur</button>
+                            ${!isGratis && !isTI ? `<button onclick="aturNominalSiswa('${ac.id}','${p.siswaId}')" class="bg-orange-800/50 hover:bg-orange-700 text-orange-200 hover:text-white ${btn}" title="Isi nominal acara berbeda untuk siswa ini">💲 Nominal</button>` : ''}
                             ${bolehBayar ? `<button onclick="openModalInputBayar('${ac.id}','${p.siswaId}')" class="bg-emerald-700 hover:bg-emerald-600 text-white ${btn}">💰 Bayar</button>` : ''}
                             ${!isGratis && p.status !== 'lunas' && !isTI ? `<button onclick="tandaiGratis('${ac.id}','${p.siswaId}')" class="bg-blue-800/50 hover:bg-blue-700 text-blue-300 hover:text-white ${btn}">🎁 Gratis</button>` : ''}
                             ${isGratis ? `<button onclick="batalkanGratis('${ac.id}','${p.siswaId}')" class="bg-slate-700 hover:bg-slate-600 text-slate-300 ${btn}">↩ Batalkan</button>` : ''}
@@ -22637,7 +22678,7 @@ document.fonts.ready.then(function() { setTimeout(function() { window.print(); }
             const rin = document.getElementById('bayar-rincian');
             if (rin) {
                 const info = infoPartisipasiBukti(ac, p);
-                rin.textContent = info.keluarga ? `Rincian: siswa ${rpFormat(ac.biaya)} + keluarga ${info.keluarga}`
+                rin.textContent = info.keluarga ? `Rincian: siswa ${rpFormat(biayaDasarPeserta(ac, p))} + keluarga ${info.keluarga}`
                     : (p.partisipasi === 'tidak_ikut' ? `${info.partisipasi} — boleh dibayar sebagian atau tidak dibayar` : '');
             }
             document.getElementById('input-jumlah-bayar').value = '';
